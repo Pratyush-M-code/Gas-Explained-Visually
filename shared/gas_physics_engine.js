@@ -143,9 +143,9 @@ function balls_init(state, KE, spacing = undefined, offset = undefined) {
 /**
  * To keep particle bounded in border array
  * @param {Object} element Runs on each particle independantly
- * @param {state} state State of Simulation
- * @param {state} state_volume State of Volume
- * @param {path} path_work Path of Work
+ * @param {state} state State of Simulation (if not needed input null)
+ * @param {state} state_volume State of Volume (if not needed input null)
+ * @param {path} path_work Path of Work (if not needed input null)
  * @param {path} path_heat_exchange Path of Heat Exchange
  * @param {number} wallReboundCoff Rebound from wall
  * @param {number[]} [border] - Optional [wallposX, wallposY, wall0X, wall0Y] to override the boundary. Defaults canvas.
@@ -154,41 +154,45 @@ function updateparticle(element, state, state_volume, path_work, path_heat_excha
     element.x += element.vx
     element.y += element.vy
     state.wallReboundCoff = wallReboundCoff
+
+    function integratePathHeatExchange(oldSpeed, speed) {
+        let ke_before = 0.5 * oldSpeed * oldSpeed
+        if (path_heat_exchange) {
+            let ke_after = 0.5 * speed * speed
+            path_heat_exchange.data_store.rebound_dQ = (path_heat_exchange.data_store.rebound_dQ || 0) + (ke_after - ke_before)
+        }
+    }
+
     const radius = state.diameter / 2
     if (element.x > border[0] - radius || element.x < border[2] + radius) {
-        let ke_before = 0.5 * element.vx * element.vx
+        speedBefore = element.vx
         element.x = Math.max(border[2] + radius, Math.min(border[0] - radius, element.x))
         element.vx *= -state.wallReboundCoff
-        if (path_heat_exchange) {
-            let ke_after = 0.5 * element.vx * element.vx
-            path_heat_exchange.data_store.rebound_dQ = (path_heat_exchange.data_store.rebound_dQ || 0) + (ke_after - ke_before)
-        }
+        integratePathHeatExchange(speedBefore, element.vx)
     }
     if (element.y > border[1] - radius) {
-        let ke_before = 0.5 * element.vy * element.vy
+        speedBefore = element.vy
         element.y = Math.min(border[1] - radius, element.y)
         element.vy *= -state.wallReboundCoff
-        if (path_heat_exchange) {
-            let ke_after = 0.5 * element.vy * element.vy
-            path_heat_exchange.data_store.rebound_dQ = (path_heat_exchange.data_store.rebound_dQ || 0) + (ke_after - ke_before)
-        }
+        integratePathHeatExchange(speedBefore, element.vy)
     }
     if (element.y < border[3] + radius) {
-        let ke_before = 0.5 * element.vy * element.vy
+        speedBefore = element.vy
         element.y = border[3] + radius
-        const pv = state_volume.data_store.piston_velocity
-        const rvy = element.vy - pv
-        if (rvy < 0) {
-            element.vy = pv - rvy * state.wallReboundCoff
-            state_volume.data_store.frame_impulse += (1 + state.wallReboundCoff) * Math.abs(rvy)
-            if (path_work && path_work.freedom === "microscopic") {
-                let dW = -2 * rvy * pv
-                path_work.data_store.frame_dW = (path_work.data_store.frame_dW || 0) + dW
+        if (state_volume) {
+            const pv = state_volume.data_store.piston_velocity
+            const rvy = element.vy - pv
+            if (rvy < 0) {
+                element.vy = pv - rvy * state.wallReboundCoff
+                state_volume.data_store.frame_impulse += (1 + state.wallReboundCoff) * Math.abs(rvy)
+                if (path_work && path_work.freedom === "microscopic") {
+                    let dW = -2 * rvy * pv
+                    path_work.data_store.frame_dW = (path_work.data_store.frame_dW || 0) + dW
+                }
             }
-        }
-        if (path_heat_exchange) {
-            let ke_after = 0.5 * element.vy * element.vy
-            path_heat_exchange.data_store.rebound_dQ = (path_heat_exchange.data_store.rebound_dQ || 0) + (ke_after - ke_before)
+        } else {
+            element.vy *= -state.wallReboundCoff
+            integratePathHeatExchange(speedBefore, element.vy)
         }
     }
     element.oldVx = element.vx;
