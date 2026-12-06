@@ -5,9 +5,7 @@ function sim_404(p) {
         // Setting up intial values
         state = newStateSimulation('404', 64, 25, 1, 400, 0)
         p.createCanvas(state.canvasSize, state.canvasSize).parent('404')
-
-        solid = balls_init(state, undefined, state.diameter / 2)
-        balls_vrandom(solid, 1000)
+        matter = balls_init(state, 20, 3, 1)
 
         dummyVolume = new state_volume
     }

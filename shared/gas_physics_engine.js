@@ -73,57 +73,43 @@ function getUserVisible(state) {
 }
 
 /**
- * Use in p.setup() to create the balls array and set their initial positions.
+ * Use in p.setup() to create the balls array and set their initial positions and KE.
  * @param {state} state - State of the simulation
+ * @param {number} KE - Initial Kinetic Energy
  * @param {number} [spacing] - Space between particles
  * @param {number} [offset] - Extra space used to offset alternate rows
  * @returns {Object[]} Particles array
  */
-function balls_init(state, spacing = undefined, offset = undefined) {
+function balls_init(state, KE, spacing = undefined, offset = undefined) {
+    let container, available, proportionalballs, rows, posx = 0, posy, index = 0
+    let particles = []
 
-    const container = document.getElementById(state.containerId)
-    let available
-    if (container && container.clientWidth > 0) {
-        available = container.clientWidth
-    }
-    else {
-        available = window.innerWidth * 0.9
-    }
-    let proportionalballs = state.nballs * ((available / 400) ** 2)
+    container = document.getElementById(state.containerId)
+    available = (container && container.clientWidth > 0) ? container.clientWidth : window.innerWidth * 0.9
+
+    proportionalballs = state.nballs * ((available / 400) ** 2)
     state.nballs = Math.min(state.nballs, proportionalballs)
 
-    let particles = []
-    const rows = Math.ceil(state.nballs / Math.sqrt(state.nballs))
+    rows = Math.ceil(state.nballs / Math.sqrt(state.nballs))
     spacing = (spacing === undefined) ? Math.round(state.canvasSize / (rows + 1)) : spacing
-    let posx = 0
-    let index = 0
     offset = (offset === undefined) ? 0 : offset
 
+    setter:
     for (let x = 0; x < rows; x++) {
         posx = (x % 2 == 0) ? posx + spacing : posx + spacing + offset
-        let posy = 0
+        posy = 0
         for (let y = 0; y < rows; y++) {
             posy = posy + spacing
             particles.push({ x: posx, y: posy, vx: 0, vy: 0 })
             index = index + 1
-            if (index >= state.nballs) {
-                return particles
-            }
+            if (index >= state.nballs) { break setter }
         }
-        if (index >= state.nballs) {
-            return particles
-        }
+        if (index >= state.nballs) { continue }
     }
-    return particles
-}
 
-/**
- * Use in p.setup() to give particles array intital kinetic energy
- * @param {Object[]} particles Particles Array
- * @param {number} KE Initial Kinetic Energy
- */
-function balls_vrandom(particles, KE) {
+    // adding KE
     let total = 0, avgx = 0, avgy = 0;
+
     for (let p of particles) {
         p.vx = Math.random() * 2 - 1;
         p.vy = Math.random() * 2 - 1;
@@ -132,15 +118,14 @@ function balls_vrandom(particles, KE) {
         avgy += p.vy
     }
 
-    const n = particles.length;
-    avgx /= n; avgy /= n;
+    avgx /= state.nballs; avgy /= state.nballs;
     for (let p of particles) {
         p.vx -= avgx;
         p.vy -= avgy;
     }
-    total -= n * (avgx * avgx + avgy * avgy);
+    total -= state.nballs * (avgx * avgx + avgy * avgy);
 
-    if (total === 0 || particles.length === 0) return;
+    if (total === 0 || particles.length === 0) return particles;
     let scale = Math.sqrt((2 * KE) / total);
 
     for (let p of particles) {
@@ -149,6 +134,8 @@ function balls_vrandom(particles, KE) {
         p.oldVx = p.vx
         p.oldVy = p.vy
     }
+
+    return particles
 }
 
 //Physics Stuff
@@ -157,11 +144,11 @@ function balls_vrandom(particles, KE) {
  * To keep particle bounded in border array
  * @param {Object} element Runs on each particle independantly
  * @param {state} state State of Simulation
- * @param {number} wallReboundCoff Rebound from wall
- * @param {number[]} [border] - Optional [wallposX, wallposY, wall0X, wall0Y] to override the boundary. Defaults canvas.
  * @param {state} state_volume State of Volume
  * @param {path} path_work Path of Work
  * @param {path} path_heat_exchange Path of Heat Exchange
+ * @param {number} wallReboundCoff Rebound from wall
+ * @param {number[]} [border] - Optional [wallposX, wallposY, wall0X, wall0Y] to override the boundary. Defaults canvas.
 */
 function updateparticle(element, state, state_volume, path_work, path_heat_exchange, wallReboundCoff = state.wallReboundCoff, border = [state.canvasSize, state.canvasSize, 0, 0]) {
     element.x += element.vx
