@@ -14,6 +14,10 @@ class stateSimulation {
         retardation: 0,
         maxForce: 0,
     };
+    forceVector = {
+        forceMultiplier: 0,
+        maxForce: 0,
+    }
 }
 
 /**
@@ -309,8 +313,22 @@ class state_volume {
     freedom = "fixed";
     data_store = { piston_velocity: 0, piston_mass: 0, external_Force: 0, piston_impulse_hist: [] };
 }
+class path_work {
+    latest = 0;
+    target = 0;
+    iteration_limit = 0;
+    freedom = "fixed";
+    data_store = {};
+}
+class path_heat_transfer {
+    latest = 0;
+    target = 0;
+    iteration_limit = 0;
+    freedom = "fixed";
+    data_store = {};
+}
 
-function updatePressure(particles, state_pressure, border, diameter) {
+function updatePressure(particles, state, state_pressure, border) {
     const [wallposX, wallposY, wall0X, wall0Y] = border;
     if (state_pressure.freedom === "fixed") { // Isobaric Process
 
@@ -321,10 +339,10 @@ function updatePressure(particles, state_pressure, border, diameter) {
     if (state_pressure.freedom === "variable") { // All other Processes
         let impulse = 0
         for (let i of particles) {
-            impulse += (i.x + i.vx + diameter / 2 > wallposX) ? (2 * Math.abs(i.vx)) : 0
-            impulse += (i.x + i.vx - diameter / 2 < wall0X) ? (2 * Math.abs(i.vx)) : 0
-            impulse += (i.y + i.vy + diameter / 2 > wallposY) ? (2 * Math.abs(i.vy)) : 0
-            impulse += (i.y + i.vy - diameter / 2 < wall0Y) ? (2 * Math.abs(i.vy)) : 0
+            impulse += (i.x + i.vx + state.diameter / 2 > wallposX) ? (2 * Math.abs(i.vx)) : 0
+            impulse += (i.x + i.vx - state.diameter / 2 < wall0X) ? (2 * Math.abs(i.vx)) : 0
+            impulse += (i.y + i.vy + state.diameter / 2 > wallposY) ? (2 * Math.abs(i.vy)) : 0
+            impulse += (i.y + i.vy - state.diameter / 2 < wall0Y) ? (2 * Math.abs(i.vy)) : 0
         }
         const force = impulse
         const perimeter = 2 * (wallposX - wall0X) + 2 * (wallposY - wall0Y)
@@ -341,7 +359,7 @@ function updatePressure(particles, state_pressure, border, diameter) {
     }
 }
 
-function updateTemperature(particles, state_temperature, border) {
+function updateTemperature(particles, state, state_temperature, border) {
     const [wallposX, wallposY, wall0X, wall0Y] = border;
     if (state_temperature.freedom === "fixed") { // Isothermal Process
 
@@ -371,7 +389,6 @@ function updateTemperature(particles, state_temperature, border) {
     }
 }
 
-
 function bgTempChange(particles, strength) {
     let ke = 0
     let old_ke = 0
@@ -396,7 +413,7 @@ function bgTempChange(particles, strength) {
     return baseColor
 }
 
-function updateVolume(particles, state_volume, border, diameter) {
+function updateVolume(particles, state, state_volume, border) {
     let [wallposX, wallposY, wall0X, wall0Y] = border;
     if (state_volume.freedom === "fixed") { // Isochoric Process
         let vol = (wallposX - wall0X) * (wallposY - wall0Y)
@@ -408,7 +425,7 @@ function updateVolume(particles, state_volume, border, diameter) {
         // setting volume
         let dif = (state_volume.target - vol) / state_volume.iteration_limit
         wall0Y = wallposY - (vol + dif) / (wallposX - wall0X)
-        wall0Y = Math.max(0, Math.min(wallposY - 2 * diameter, wall0Y))
+        wall0Y = Math.max(0, Math.min(wallposY - 2 * state.diameter, wall0Y))
         border[3] = wall0Y
         state_volume.latest = vol + dif
     }
@@ -419,7 +436,7 @@ function updateVolume(particles, state_volume, border, diameter) {
         /// impluse on piston
         let impulse = 0
         for (let i of particles) {
-            impulse += (i.vy < 0 && i.y + i.vy - diameter / 2 < wall0Y) ? (2 * Math.abs(i.vy)) : 0
+            impulse += (i.vy < 0 && i.y + i.vy - state.diameter / 2 < wall0Y) ? (2 * Math.abs(i.vy)) : 0
         }
         state_volume.data_store.piston_impulse_hist.push(impulse)
 
@@ -433,22 +450,22 @@ function updateVolume(particles, state_volume, border, diameter) {
         let AvgImpulse = sum_pressure / state_volume.data_store.piston_impulse_hist.length
         // motion of piston
         state_volume.data_store.piston_velocity += (state_volume.data_store.external_Force - AvgImpulse) / state_volume.data_store.piston_mass
-        state_volume.data_store.piston_velocity = Math.max(-diameter, Math.min(diameter, state_volume.data_store.piston_velocity))
+        state_volume.data_store.piston_velocity = Math.max(-state.diameter, Math.min(state.diameter, state_volume.data_store.piston_velocity))
 
         // setting volume
         wall0Y += state_volume.data_store.piston_velocity
-        wall0Y = Math.max(0, Math.min(wallposY - 2 * diameter, wall0Y))
+        wall0Y = Math.max(0, Math.min(wallposY - 2 * state.diameter, wall0Y))
         border[3] = wall0Y
         state_volume.latest = (wallposX - wall0X) * (wallposY - wall0Y)
     }
 }
 
-function drawPiston(p, side, border) {
+function drawPiston(p, state, border) {
     let [wallposX, wallposY, wall0X, wall0Y] = border;
     const thickness = 8;
     p.noStroke();
     p.fill('#B7410E');
-    if (wall0Y > 0) p.rect(0, wall0Y - thickness, side, thickness)
+    if (wall0Y > 0) p.rect(0, wall0Y - thickness, state.canvasSize, thickness)
 }
 
 // Mouse interaction functions
@@ -465,11 +482,11 @@ function attractMouse(element, mouseX, mouseY, attractForce, attractDistance, ma
     }
 }
 
-function mouseInteract(element, mouseX, mouseY, diameter) {
+function mouseInteract(element, mouseX, mouseY, state) {
     let dx = element.x - mouseX
     let dy = element.y - mouseY
     let distance = Math.sqrt(dx * dx + dy * dy);
-    if (distance < diameter) {
+    if (distance < state.diameter) {
         return true
     }
     else {
@@ -497,13 +514,14 @@ function drawVector(p, x1, y1, x2, y2) {
     p.line(x1, y1, x2, y2)
 }
 
-function applyForce(element, mouseX, mouseY, diameter, forceMultiplier, maxForce) {
+function applyForce(element, state, mouseX, mouseY, { forceMultiplier, maxForce } = state.forceVector) {
+    state.forceVector = { forceMultiplier, maxForce }
     let dx = mouseX - element.x
     let dy = mouseY - element.y
     let distance = Math.sqrt(dx * dx + dy * dy);
-    if (distance >= diameter / 2) {
+    if (distance >= state.diameter / 2) {
         let angle = Math.atan2(dy, dx);
-        let force = Math.min(forceMultiplier * distance, maxForce);
+        let force = Math.min(state.forceVector.forceMultiplier * distance, state.forceVector.maxForce);
         element.vx += force * Math.cos(angle);
         element.vy += force * Math.sin(angle);
     }
