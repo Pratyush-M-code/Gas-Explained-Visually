@@ -88,6 +88,7 @@ class state_pressure {
 ``` javascript
 class state_temperature {
     latest = 0;
+    readout = 0;
     target = 0;
     iteration_limit = 0;
     freedom = "fixed";
