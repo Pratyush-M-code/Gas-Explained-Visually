@@ -799,3 +799,23 @@ function applyForce(element, state, mouseX, mouseY, { forceMultiplier, maxForce 
         element.vy += force * Math.sin(angle);
     }
 }
+
+// UI handler
+function newSlider(state, sliderDiv, readoutDiv, sliderMin, sliderMax, scale, unit) {
+    let temp_slider = document.getElementById(sliderDiv)
+    let temp_readout = document.getElementById(readoutDiv)
+
+    temp_slider.min = sliderMin
+    temp_slider.max = sliderMax
+    temp_slider.value = (sliderMin + sliderMax) / 2
+
+    function sync() {
+        state.target = temp_slider.value * scale
+        temp_readout.textContent = Math.round(temp_slider.value * scale) + unit
+    }
+    sync()  // set initial target 
+
+    temp_slider.addEventListener('input', sync)
+
+    return { temp_slider, temp_readout }
+}
