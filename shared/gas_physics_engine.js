@@ -474,11 +474,10 @@ function updateVolume(particles, state, state_volume, border) {
         lc.piston_velocity = Math.max(-state.diameter, Math.min(state.diameter, lc.piston_velocity))
 
         // setting volume
-        const oldY = wall0Y
         wall0Y += lc.piston_velocity
         wall0Y = Math.max(0, Math.min(wallposY - 2 * state.diameter, wall0Y))
-        lc.piston_velocity = wall0Y - oldY
         border[3] = wall0Y
+        state_volume.latest = (wallposX - wall0X) * (wallposY - wall0Y)
     }
 }
 
