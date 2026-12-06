@@ -361,6 +361,16 @@ class state_pressure {
 }
 
 /**
+ * Sets up Pressure State
+ * @property {number} iteration_limit - Frames averaged
+ * @property {"fixed"|"set"|"variable"} freedom - Control mode
+ * @returns - State array of Pressure
+ */
+function newStatePressure(iteration_limit, freedom) {
+    return Object.assign(new state_pressure, { iteration_limit, freedom })
+}
+
+/**
  * Temperature state
  * @property {number} latest - Current value
  * @property {number} readout - Readout
@@ -379,6 +389,18 @@ class state_temperature {
 }
 
 /**
+ * Sets up Temperature State
+ * @property {number} iteration_limit - Frames averaged
+ * @property {"fixed"|"set"|"variable"} freedom - Control mode
+ * @param {number} strength_tempChange - Max Temperature change
+ * @param {number} strength_bgTempChange - Intensity of BG colour changes
+ * @returns - State array of Temperature
+ */
+function newStateTemperature(iteration_limit, freedom, strength_tempChange, strength_bgTempChange) {
+    return Object.assign(new state_temperature, { iteration_limit, freedom, data_store: { temperature_history: [], strength_tempChange, strength_bgTempChange } })
+}
+
+/**
  * Volume state
  * @property {number} latest - Current value
  * @property {number} target - Goal value
@@ -391,7 +413,19 @@ class state_volume {
     target = 0;
     iteration_limit = 0;
     freedom = "fixed";
-    data_store = { piston_history: [], piston_velocity: 0, piston_mass: 0, external_Force: 0, piston_impulse_hist: [], frame_impulse: 0 };
+    data_store = { volume_history: [], piston_history: [], piston_velocity: 0, piston_mass: 0, external_Force: 0, piston_impulse_hist: [], frame_impulse: 0 };
+}
+
+/**
+ * Sets up Volume State
+ * @property {number} iteration_limit - Frames averaged
+ * @property {"fixed"|"set"|"variable"} freedom - Control mode
+ * @param {number} piston_mass - Mass of the pistion 
+ * @param {number} external_Force - External Force on Piston
+ * @returns - State array of Volume
+ */
+function newStateVolume(iteration_limit, freedom, piston_mass, external_Force) {
+    return Object.assign(new state_volume, { iteration_limit, freedom, data_store: { volume_history: [], piston_history: [], piston_velocity: 0, piston_mass, external_Force, piston_impulse_hist: [], frame_impulse: 0 } })
 }
 
 function updatePressure(particles, state, state_pressure, border) {

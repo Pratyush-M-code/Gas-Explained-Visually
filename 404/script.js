@@ -7,7 +7,9 @@ function sim_404(p) {
         p.createCanvas(state.canvasSize, state.canvasSize).parent('404')
         matter = balls_init(state, 20, 3, 1)
 
-        dummyVolume = new state_volume
+        Pressure = newStatePressure(60, 'set')
+        Temperature = newStateTemperature(60, 'set', 20, 20)
+        Volume = newStateVolume(60, 'set', 10, 20)
     }
 
     // For dragging
@@ -26,7 +28,7 @@ function sim_404(p) {
     }
 
     p.draw = function () {
-        p.background(p.color('#fffffff0'));
+        p.background(p.color('#ffffff'));
 
         for (let i of solid) {
             updatematter(i, solid, 0, 3, 1, 1, Infinity, diameter)
