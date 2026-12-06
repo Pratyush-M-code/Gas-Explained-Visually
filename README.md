@@ -61,6 +61,50 @@ This project to to help explain the different gaseous laws and their relations i
 - Plunger Mechanics => Fuction uses  updatePlunger and initPlunger to make an object inline with thermodynamic processes like Isothermal expansion.
 - Right now, there is more to come! But, as of now these are the scientific principals I have used.
 
+### Coding with my Engine
+
+The code is formatted and you can code by yourself and make your own simulations!
+
+#### State functions
+
+latest => Most recent value
+target => Value to reach
+iteration_limit => number of iterations that is to be counted for averages
+freedom => if "fixed" => value is fixed
+           if "set" => value is set by target
+           if "variable" => value is set by matter or particles array
+data_store => stores data essential for average calculations
+
+``` javascript
+class state_pressure {
+    latest = 0;
+    target = 0;
+    iteration_limit = 0;
+    freedom = "fixed";
+    data_store = { pressure_history: [] };
+}
+```
+
+``` javascript
+class state_temperature {
+    latest = 0;
+    target = 0;
+    iteration_limit = 0;
+    freedom = "fixed";
+    data_store = { temperature_history: [], strength_tempChange: 0 };
+}
+```
+
+``` javascript
+class state_volume {
+    latest = 0;
+    target = 0;
+    iteration_limit = 0;
+    freedom = "fixed";
+    data_store = { piston_history: [], piston_velocity: 0, piston_mass: 0, external_Force: 0, piston_impulse_hist: [], frame_impulse: 0 };
+}
+```
+
 ## Usage
 
 [Click Me!](https://pratyush-m-code.github.io/Gas-Explained-Visually/)
@@ -78,6 +122,18 @@ This year is the deadline I have set for myself, but who knows (I sure don't!)
 ### Why so bland?
 
 It's mainly for teachers and students and is a fun explantory. We do not need more attention seeking slop in this world.
+
+### How is Pressure Defined?
+
+Pressure is defined as the impulse of all the iteractions of the particles with the wall (force) divided by the perimeter.
+
+### How is Temperature Defined?
+
+Temperature is defined as the average Kinetic Energy of all the particles.
+
+### How is Volume Defined?
+
+As the Area taken by the particles with respect to their Kinetic energy
 
 ## License
 

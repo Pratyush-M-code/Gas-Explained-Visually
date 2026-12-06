@@ -301,6 +301,15 @@ function updatematter(element, matter, state, gravity = state.gravity, { attract
  *            if "variable" => value is set by matter or particles array
  * data_store => stores data essential for average calculations
  */
+
+/**
+ * Pressure state
+ * @property {number} latest - Current value
+ * @property {number} target - Goal value
+ * @property {number} iteration_limit - Frames averaged
+ * @property {"fixed"|"set"|"variable"} freedom - Control mode
+ * @property {{pressure_history: number[]}} data_store - Stored history
+ */
 class state_pressure {
     latest = 0;
     target = 0;
@@ -308,6 +317,15 @@ class state_pressure {
     freedom = "fixed";
     data_store = { pressure_history: [] };
 }
+
+/**
+ * Temperature state
+ * @property {number} latest - Current value
+ * @property {number} target - Goal value
+ * @property {number} iteration_limit - Frames averaged
+ * @property {"fixed"|"set"|"variable"} freedom - Control mode
+ * @property {{temperature_history: [], strength_tempChange: 0}} data_store - Stored history, Temp Change force
+ */
 class state_temperature {
     latest = 0;
     target = 0;
@@ -315,26 +333,21 @@ class state_temperature {
     freedom = "fixed";
     data_store = { temperature_history: [], strength_tempChange: 0 };
 }
+
+/**
+ * Volume state
+ * @property {number} latest - Current value
+ * @property {number} target - Goal value
+ * @property {number} iteration_limit - Frames averaged
+ * @property {"fixed"|"set"|"variable"} freedom - Control mode
+ * @property {Object} data_store - Piston data
+ */
 class state_volume {
     latest = 0;
     target = 0;
     iteration_limit = 0;
     freedom = "fixed";
     data_store = { piston_history: [], piston_velocity: 0, piston_mass: 0, external_Force: 0, piston_impulse_hist: [], frame_impulse: 0 };
-}
-class path_work {
-    latest = 0;
-    target = 0;
-    iteration_limit = 0;
-    freedom = "fixed";
-    data_store = {};
-}
-class path_heat_transfer {
-    latest = 0;
-    target = 0;
-    iteration_limit = 0;
-    freedom = "fixed";
-    data_store = {};
 }
 
 function updatePressure(particles, state, state_pressure, border) {
@@ -481,13 +494,63 @@ function updateVolume(particles, state, state_volume, border) {
     }
 }
 
-
 function drawPiston(p, state, border) {
     let [wallposX, wallposY, wall0X, wall0Y] = border;
     const thickness = 8;
     p.noStroke();
     p.fill('#B7410E');
     if (wall0Y > 0) p.rect(0, wall0Y - thickness, state.canvasSize, thickness)
+}
+
+// Path Fuctions
+
+/**
+ * How is Work Defined?
+ * => Work is defined as the work done on the gas BY its surroundings, equal to the -∫PdV (or equivalently, the force exerted by the gas on the piston times the piston's displacement).
+ * 
+ * How is Heat Exhange Defined?
+ * => Heat Exchange is defined as the net heat energy transferred INTO the gas across its boundary (positive = heating), measured via  the thermostat's velocity rescaling.
+ * 
+ * How is Entropy Defined?
+ * => Entropy is the relative state of disorder in a system. We define its rate of change as dS/dt = (dQ/dt) / T — the rate of heat exchange divided by absolute temperature.
+ * 
+ * Why is this needed?
+ * => This is needed to explain the first, second and third thermodynamic laws.
+ * => First Law - Δ(Internal Energy) = Heat Exchange + Work
+ * => Second Law - Δ(Entropy) = ∫ (Heat Exchange / Temperature) dt
+ * => Third Law - Δ(Entropy) = Entropy @ t - Entropy @ 0K = ∫(n c dT)/T
+ */
+
+/**
+ * latest => Most recent value
+ * target => Value to reach
+ * iteration_limit => number of iterations that is to be counted for averages
+ * freedom => if "fixed" => value is fixed
+ *            if "set" => value is set by target
+ *            if "variable" => value is set by matter or particles array
+ * data_store => stores data essential for average calculations
+ */
+
+class path_work {
+    latest = 0;
+    target = 0;
+    iteration_limit = 0;
+    freedom = "fixed";
+    data_store = {};
+}
+class path_heat_transfer {
+    latest = 0;
+    target = 0;
+    iteration_limit = 0;
+    freedom = "fixed";
+    data_store = {};
+}
+class state_entropy {
+    latest = 0;
+    target = 0;
+    iteration_limit = 0;
+    freedom = "fixed";
+    data_store = {};
 }
 
 // Mouse interaction functions
