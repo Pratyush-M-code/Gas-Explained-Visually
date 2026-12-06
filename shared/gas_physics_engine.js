@@ -165,19 +165,19 @@ function updateparticle(element, state, state_volume, path_work, path_heat_excha
 
     const radius = state.diameter / 2
     if (element.x > border[0] - radius || element.x < border[2] + radius) {
-        speedBefore = element.vx
+        let speedBefore = element.vx
         element.x = Math.max(border[2] + radius, Math.min(border[0] - radius, element.x))
         element.vx *= -state.wallReboundCoff
         integratePathHeatExchange(speedBefore, element.vx)
     }
     if (element.y > border[1] - radius) {
-        speedBefore = element.vy
+        let speedBefore = element.vy
         element.y = Math.min(border[1] - radius, element.y)
         element.vy *= -state.wallReboundCoff
         integratePathHeatExchange(speedBefore, element.vy)
     }
     if (element.y < border[3] + radius) {
-        speedBefore = element.vy
+        let speedBefore = element.vy
         element.y = border[3] + radius
         if (state_volume) {
             const pv = state_volume.data_store.piston_velocity
