@@ -1,12 +1,12 @@
 class stateSimulation {
     containerId = ""; // to be init
     nballs = 0; // to be init
+    diameter = 0; // to be init
+    wallReboundCoff = 0; // to be init
+    gravity = 0; // optional
     canvasSize = 0; // set by getCanvasSize()
     userViewing = false; // set by getUserVisible()
-    diameter = 0;
     selectedParticle = null;
-    wallReboundCoff = 0;
-    gravity = 0;
     contextTimer = 3600000;
     matter = {
         attractiveCoff: 0,
@@ -20,7 +20,32 @@ class stateSimulation {
     }
 }
 
-let history = []
+/**
+ * Step 1 of starting your Simulation
+ * @param {String} containerId - Div that will contain Canvas
+ * @param {number} nballs - Number of balls
+ * @param {number} diameter - Diameter of balls
+ * @param {number} wallReboundCoff - Energy loss on hitting walls
+ * @param {number} maxSize Largest possible canvas size
+ * @param {number} gravity - Gravity (tends to 0)
+ * @returns 
+ */
+function newStateSimulation(containerId, nballs, diameter, wallReboundCoff, maxSize, gravity = 0) {
+    let temp = Object.assign(new stateSimulation, { containerId, nballs, diameter, wallReboundCoff, gravity })
+
+    // Gets Client Width
+    const container = document.getElementById(temp.containerId);
+    let available
+    if (container && container.clientWidth > 0) {
+        available = container.clientWidth
+    }
+    else {
+        available = window.innerWidth * 0.9
+    }
+    temp.canvasSize = Math.min(maxSize, available)
+    return temp
+}
+
 class entry {
     timer = 0;
     pressure = 0;
@@ -30,22 +55,6 @@ class entry {
     heat_exchange = 0;
 }
 
-/**
- * Sets size of canvas based on clientWidth
- * @param {number} maxSize Largest possible canvas size
- * @param {state} state State of Simulation
- */
-function getCanvasSize(maxSize, state) {
-    const container = document.getElementById(state.containerId);
-    let available
-    if (container && container.clientWidth > 0) {
-        available = container.clientWidth
-    }
-    else {
-        available = window.innerWidth * 0.9
-    }
-    state.canvasSize = Math.min(maxSize, available)
-}
 
 /**
  * To check if user views the Sim

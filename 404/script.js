@@ -1,17 +1,15 @@
 function sim_404(p) {
-    let side, diameter, solid, selected
+    let state, side, diameter, solid, selected
 
     p.setup = function () {
         // Setting up intial values
-        el = document.getElementById('404')
-        side = getCanvasSize(el.clientWidth, '404')
-        diameter = 25
-        selected = null
+        state = newStateSimulation('404', 64, 25, 1, 400, 0)
+        p.createCanvas(state.canvasSize, state.canvasSize).parent('404')
 
-        // Setting up Canvas and Balls
-        p.createCanvas(side, side).parent('404')
-        solid = balls_init(64, side, '404', undefined, diameter / 2)
-        solid = balls_vrandom(solid, 1000)
+        solid = balls_init(state, undefined, state.diameter / 2)
+        balls_vrandom(solid, 1000)
+
+        dummyVolume = new state_volume
     }
 
     // For dragging
