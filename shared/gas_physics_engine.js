@@ -1,4 +1,3 @@
-
 class stateSimulation {
     containerId = ""; // to be init
     nballs = 0; // to be init
@@ -8,6 +7,7 @@ class stateSimulation {
     selectedParticle = null;
     wallReboundCoff = 0;
     gravity = 0;
+    contextTimer = 3600000;
     matter = {
         attractiveCoff: 0,
         relativeSlowing: 0,
@@ -18,6 +18,16 @@ class stateSimulation {
         forceMultiplier: 0,
         maxForce: 0,
     }
+}
+
+let history = []
+class entry {
+    timer = 0;
+    pressure = 0;
+    temperature = 0;
+    volume = 0;
+    work = 0;
+    heat_exchange = 0;
 }
 
 /**
@@ -161,6 +171,10 @@ function updateparticle(element, state, state_volume, wallReboundCoff = state.wa
         if (rvy < 0) {
             element.vy = pv - rvy * state.wallReboundCoff
             state_volume.data_store.frame_impulse += (1 + state.wallReboundCoff) * Math.abs(rvy)
+            if (path_work && path_work.freedom === "microscopic") {
+                let dW = -2 * rvy * pv
+                path_work.data_store.frame_dW = (path_work.data_store.frame_dW || 0) + dW
+            }
         }
     }
     element.oldVx = element.vx;
@@ -277,6 +291,20 @@ function updatematter(element, matter, state, gravity = state.gravity, { attract
     //energy loss
     element.vx *= state.matter.retardation;
     element.vy *= state.matter.retardation;
+}
+
+function recordHistory(history, state, state_pressure, state_temperature, state_volume, path_work, path_heat_exchange, state_entropy) {
+    let e = new entry()
+    e.timer = millis()
+    e.pressure = state_pressure.latest
+    e.temperature = state_temperature.latest
+    e.volume = state_volume.latest
+    e.work = path_work.latest
+    e.heat_exchange = path_heat_exchange.latest
+    history.push(e)
+    while (history.length > 0 && e.timer - history[0].timer > state.contextTimer) {
+        history.shift()
+    }
 }
 
 // Pressure, Volume, Temp Changers and Functions
@@ -456,6 +484,13 @@ function updateVolume(particles, state, state_volume, border) {
         border[3] = wall0Y
         state_volume.latest = vol + dif
 
+        // volume history
+        lc.volume_history.push(state_volume.latest)
+        if (lc.volume_history.length > state_volume.iteration_limit + 1) {
+            lc.volume_history.shift()
+        }
+
+
         // pistion velocity
         lc.piston_history.push(wall0Y)
         if (lc.piston_history.length > state_volume.iteration_limit + 1) {
@@ -463,6 +498,10 @@ function updateVolume(particles, state, state_volume, border) {
         }
         const n = lc.piston_history.length - 1
         lc.piston_velocity = n > 0 ? (lc.piston_history[n] - lc.piston_history[0]) / n : 0
+        lc.piston_impulse_hist.push(lc.frame_impulse)
+        if (lc.piston_impulse_hist.length > state_volume.iteration_limit) {
+            lc.piston_impulse_hist.shift()
+        }
         lc.frame_impulse = 0
     }
     if (state_volume.freedom === "variable") { // All other Processes
@@ -491,6 +530,12 @@ function updateVolume(particles, state, state_volume, border) {
         wall0Y = Math.max(0, Math.min(wallposY - 2 * state.diameter, wall0Y))
         border[3] = wall0Y
         state_volume.latest = (wallposX - wall0X) * (wallposY - wall0Y)
+
+        // volume history
+        lc.volume_history.push(state_volume.latest)
+        if (lc.volume_history.length > state_volume.iteration_limit + 1) {
+            lc.volume_history.shift()
+        }
     }
 }
 
@@ -525,9 +570,11 @@ function drawPiston(p, state, border) {
  * latest => Most recent value
  * target => Value to reach
  * iteration_limit => number of iterations that is to be counted for averages
- * freedom => if "fixed" => value is fixed
- *            if "set" => value is set by target
- *            if "variable" => value is set by matter or particles array
+ * freedom => if "macroscopic" => value is set state fuctions
+ *            if "microscopic" => value is set internal calculations
+ * degree => if "overall"  => average function from local state
+ *           if "fine"     => integration from local state
+ *           if "complete" => integration form global history
  * data_store => stores data essential for average calculations
  */
 
@@ -535,22 +582,65 @@ class path_work {
     latest = 0;
     target = 0;
     iteration_limit = 0;
-    freedom = "fixed";
+    freedom = "macroscopic";
+    degree = "overall";
     data_store = {};
 }
-class path_heat_transfer {
+class path_heat_exchange {
     latest = 0;
     target = 0;
     iteration_limit = 0;
-    freedom = "fixed";
+    freedom = "macroscopic";
+    degree = "overall";
     data_store = {};
 }
-class state_entropy {
-    latest = 0;
-    target = 0;
-    iteration_limit = 0;
-    freedom = "fixed";
-    data_store = {};
+// class state_entropy {   Defunct for now.
+//     latest = 0;
+//     target = 0;
+//     iteration_limit = 0;
+//     freedom = "fixed";
+//     data_store = {};
+// }
+
+function update_work(state, path_work, history, state_pressure, state_temperature, state_volume, border) {
+    let [wallposX, wallposY, wall0X, wall0Y] = border;
+    let lc = path_work.data_store
+
+    function avgPistonForce() {
+        let sum = 0
+        for (let i of state_volume.data_store.piston_impulse_hist) sum += i
+        return state_volume.data_store.piston_impulse_hist.length > 0 ? sum / state_volume.data_store.piston_impulse_hist.length : 0
+    }
+
+    if (path_work.freedom === "macroscopic" && path_work.degree === "overall") {
+        let P = avgPistonForce() / (wallposX - wall0X)
+        let dV = state_volume.latest - state_volume.data_store.volume_history[0]
+        path_work.latest = -(P * dV)
+    }
+    if (path_work.freedom === "macroscopic" && path_work.degree === "fine") {
+        work = 0
+        let n = Math.min(state_volume.data_store.volume_history, state_volume.data_store.piston_impulse_hist)
+        for (let i = 1; i < n; i++) {
+            let P = state_volume.data_store.piston_impulse_hist[i] / (wallposX - wall0X)
+            let dV = state_volume.data_store.volume_history[i] - state_volume.data_store.volume_history[i - 1]
+            work -= (P * dV)
+        }
+        path_work.latest = work
+    }
+    if (path_work.freedom === "macroscopic" && path_work.degree === "complete") {
+        work = 0
+        let n = history.length
+        for (let i = 1; i < n; i++) {
+            let P = history[i].pressure
+            let dV = history[i].volume - history[i - 1].volume
+            work -= (P * dV)
+        }
+        path_work.latest = work
+    }
+    if (path_work.freedom === "microscopic" && path_work.degree === "overall") {
+        path_work.latest = path_work.data_store.frame_dW || 0
+        path_work.data_store.frame_dW = 0
+    }
 }
 
 // Mouse interaction functions

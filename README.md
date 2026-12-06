@@ -101,7 +101,7 @@ class state_volume {
     target = 0;
     iteration_limit = 0;
     freedom = "fixed";
-    data_store = { piston_history: [], piston_velocity: 0, piston_mass: 0, external_Force: 0, piston_impulse_hist: [], frame_impulse: 0 };
+    data_store = {volume_history: [], piston_history: [], piston_velocity: 0, piston_mass: 0, external_Force: 0, piston_impulse_hist: [], frame_impulse: 0 };
 }
 ```
 
