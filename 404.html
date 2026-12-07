@@ -49,6 +49,22 @@
             </label>
             <input type="range" id="404-temperature" aria-label="Temperature">
         </div>
+        <script>
+            document.addEventListener('click', () => {
+                document.getElementById('Please-hold').play()
+            }, { once: true })
+        </script>
+        <div class="content" id="music">
+            <label for="Please-hold">
+                <p>Please hold, we'll be back in a short (or long) unspecified amount of time!</p>
+            </label>
+            <audio id="Please-hold" class="Please-hold" controls autoplay>
+                <source src="shared/assets/Please Hold - Jono (Hermitcraft Permit Office Song) [OAQGLdMGPxw].mp3"
+                    type="audio/mp3">
+                Your browser does not support the audio element.
+            </audio>
+            <p>Courtesy of Grian &amp; Juno — <a href="https://www.youtube.com/watch?v=OAQGLdMGPxw">Source</a></p>
+        </div>
     </main>
 
     <footer class="site-footer">

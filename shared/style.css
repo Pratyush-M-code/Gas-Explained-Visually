@@ -221,6 +221,21 @@ label {
     align-content: flex-end;
 }
 
+#music {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin: 1vh auto;
+}
+
+.Please-hold {
+    width: 100%;
+    max-width: 100%;
+    margin: 1vh auto;
+    accent-color: var(--accent);
+}
+
 .site-footer {
     background-color: var(--footer);
     width: 100%;

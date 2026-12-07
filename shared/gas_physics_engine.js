@@ -624,26 +624,6 @@ function drawPiston(p, state, border) {
  * data_store => stores data essential for average calculations
  */
 
-class state_volume {
-    latest = 0;
-    target = 0;
-    iteration_limit = 0;
-    freedom = "fixed";
-    data_store = { volume_history: [], piston_history: [], piston_velocity: 0, piston_mass: 0, external_Force: 0, piston_impulse_hist: [], frame_impulse: 0 };
-}
-
-/**
- * Sets up Volume State
- * @param {number} iteration_limit - Frames averaged
- * @param {"fixed"|"set"|"variable"} freedom - Control mode
- * @param {number} piston_mass - Mass of the pistion 
- * @param {number} external_Force - External Force on Piston
- * @returns - State array of Volume
- */
-function newStateVolume(iteration_limit, freedom, piston_mass, external_Force) {
-    return Object.assign(new state_volume, { iteration_limit, freedom, data_store: { volume_history: [], piston_history: [], piston_velocity: 0, piston_mass, external_Force, piston_impulse_hist: [], frame_impulse: 0 } })
-}
-
 /**
  * Work path
  * @property {number} latest - Current value
