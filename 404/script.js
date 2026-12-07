@@ -8,7 +8,7 @@ function sim_404(p) {
         matter = balls_init(state, 20)
 
         Pressure = newStatePressure(60, 'variable')
-        Temperature = newStateTemperature(60, 'set', 0.01, 20)
+        Temperature = newStateTemperature(60, 'set', 0.1, 200)
         Volume = newStateVolume(60, 'set', 10, 20)
         border = [state.canvasSize, state.canvasSize, 0, 0]
 
@@ -37,20 +37,21 @@ function sim_404(p) {
         for (let i of matter) {
             updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
         }
+
         checkcollision(matter, state)
-        updatePressure(matter, state, Pressure, border)
-        updateTemperature(matter, state, Temperature, border)
-        bgTempChange(matter, Temperature)
         updateVolume(matter, state, Volume, border)
-        drawPiston(p, state, border)
 
         for (let i of matter) {
             updateparticle(i, state, Volume, null, null, 1, border)
-
             p.fill("black");
             p.noStroke()
             p.circle(i.x, i.y, state.diameter - 0.1)
         }
+
+        updatePressure(matter, state, Pressure, border)
+        updateTemperature(matter, state, Temperature, border)
+        bgTempChange(matter, Temperature)
+        drawPiston(p, state, border)
 
         // Drag Vector
         if (selected) {

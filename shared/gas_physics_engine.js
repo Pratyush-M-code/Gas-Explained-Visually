@@ -434,6 +434,7 @@ function newStateVolume(iteration_limit, freedom, piston_mass, external_Force) {
 
 function updatePressure(particles, state, state_pressure, border) {
     const [wallposX, wallposY, wall0X, wall0Y] = border;
+    let force, perimeter
     if (state_pressure.freedom === "fixed") { // Isobaric Process
 
     }
@@ -441,15 +442,14 @@ function updatePressure(particles, state, state_pressure, border) {
 
     }
     if (state_pressure.freedom === "variable") { // All other Processes
-        let impulse = 0
+        force = 0
         for (let i of particles) {
-            impulse += (i.x + i.vx + state.diameter / 2 > wallposX) ? (2 * Math.abs(i.vx)) : 0
-            impulse += (i.x + i.vx - state.diameter / 2 < wall0X) ? (2 * Math.abs(i.vx)) : 0
-            impulse += (i.y + i.vy + state.diameter / 2 > wallposY) ? (2 * Math.abs(i.vy)) : 0
-            impulse += (i.y + i.vy - state.diameter / 2 < wall0Y) ? (2 * Math.abs(i.vy)) : 0
+            force += (i.x + i.vx + state.diameter / 2 > wallposX) ? (2 * Math.abs(i.vx)) : 0
+            force += (i.x + i.vx - state.diameter / 2 < wall0X) ? (2 * Math.abs(i.vx)) : 0
+            force += (i.y + i.vy + state.diameter / 2 > wallposY) ? (2 * Math.abs(i.vy)) : 0
+            force += (i.y + i.vy - state.diameter / 2 < wall0Y) ? (2 * Math.abs(i.vy)) : 0
         }
-        const force = impulse
-        const perimeter = 2 * (wallposX - wall0X) + 2 * (wallposY - wall0Y)
+        perimeter = 2 * (wallposX - wall0X) + 2 * (wallposY - wall0Y)
         state_pressure.data_store.pressure_history.push(force / perimeter)
 
         if (state_pressure.data_store.pressure_history.length > state_pressure.iteration_limit) {
@@ -471,9 +471,7 @@ function updateTemperature(particles, state, state_temperature, border) {
     }
     if (state_temperature.freedom === "set") { // Processes where Temperature is controlled
         let ke = 0
-        for (const p of particles) {
-            ke += (p.vx * p.vx + p.vy * p.vy) / 2
-        }
+        for (const p of particles) ke += (p.vx * p.vx + p.vy * p.vy) / 2
 
         const temp_now = Math.max(ke / particles.length, 1e-6)
         const scale = 1 + lc.strength_tempChange * (Math.sqrt(state_temperature.target / temp_now) - 1)
@@ -492,9 +490,7 @@ function updateTemperature(particles, state, state_temperature, border) {
     }
     if (state_temperature.freedom === "variable") { // All other Processes
         let ke = 0
-        for (const p of particles) {
-            ke += (p.vx * p.vx + p.vy * p.vy) / 2
-        }
+        for (const p of particles) ke += (p.vx * p.vx + p.vy * p.vy) / 2
         const temp_now = Math.max(ke / particles.length, 1e-6)
         state_temperature.latest = temp_now
 
@@ -507,26 +503,19 @@ function updateTemperature(particles, state, state_temperature, border) {
 }
 
 function bgTempChange(particles, state_temperature) {
-    let ke = 0
-    let old_ke = 0
+    let ke = 0, old_ke = 0, temp_now, temp_old
     let strength = state_temperature.data_store.strength_bgTempChange
     for (const p of particles) ke += (p.vx * p.vx + p.vy * p.vy) / 2
-    const temp_now = Math.max(ke / particles.length, 1e-6)
+    temp_now = Math.max(ke / particles.length, 1e-6)
     for (const p of particles) old_ke += (p.oldVx * p.oldVx + p.oldVy * p.oldVy) / 2
-    const temp_old = Math.max(old_ke / particles.length, 1e-6)
+    temp_old = Math.max(old_ke / particles.length, 1e-6)
 
     let temp_diff = Math.abs(temp_now - temp_old)
-    let heating = ((temp_now - temp_old) > 0) ? 1 : 0
+    let heating = ((temp_now - temp_old) > 0) ? true : false
     let baseColor = [167, 167, 167]
 
-    if (heating === 1) {
-        const change = 88 * Math.tanh(strength * temp_diff / temp_old)
-        baseColor = [167 + change, 167, 167]
-    }
-    if (heating === 0) {
-        const change = 88 * Math.tanh(strength * temp_diff / temp_old)
-        baseColor = [167, 167, 167 + change]
-    }
+    const change = 88 * Math.tanh(strength * temp_diff / temp_old)
+    baseColor = (heating === true) ? [167 + change, 167, 167] : [167, 167, 167 + change]
 
     return baseColor
 }
@@ -534,18 +523,19 @@ function bgTempChange(particles, state_temperature) {
 function updateVolume(particles, state, state_volume, border) {
     let [wallposX, wallposY, wall0X, wall0Y] = border;
     let lc = state_volume.data_store // local
+    let vol = (wallposX - wall0X) * (wallposY - wall0Y)
+    let dif, limitMotion, AvgImpulse, n
+
     if (state_volume.freedom === "fixed") { // Isochoric Process
-        let vol = (wallposX - wall0X) * (wallposY - wall0Y)
         state_volume.latest = vol
         lc.piston_velocity = 0
         lc.frame_impulse = 0
     }
     if (state_volume.freedom === "set") { // Processes where Volume is controlled
-        let vol = (wallposX - wall0X) * (wallposY - wall0Y)
 
         // setting volume
-        let dif = (state_volume.target - vol)
-        const limitMotion = state.diameter * (wallposX - wall0X)
+        dif = (state_volume.target - vol)
+        limitMotion = state.diameter * (wallposX - wall0X)
         dif = Math.max(-limitMotion, Math.min(limitMotion, dif))
         wall0Y = wallposY - (vol + dif) / (wallposX - wall0X)
         wall0Y = Math.max(0, Math.min(wallposY - 2 * state.diameter, wall0Y))
@@ -554,39 +544,30 @@ function updateVolume(particles, state, state_volume, border) {
 
         // volume history
         lc.volume_history.push(state_volume.latest)
-        if (lc.volume_history.length > state_volume.iteration_limit + 1) {
-            lc.volume_history.shift()
-        }
+        if (lc.volume_history.length > state_volume.iteration_limit + 1) { lc.volume_history.shift() }
 
         // pistion velocity
         lc.piston_history.push(wall0Y)
-        if (lc.piston_history.length > state_volume.iteration_limit + 1) {
-            lc.piston_history.shift()
-        }
-        const n = lc.piston_history.length - 1
+        if (lc.piston_history.length > state_volume.iteration_limit + 1) { lc.piston_history.shift() }
+        n = lc.piston_history.length - 1
         lc.piston_velocity = n > 0 ? (lc.piston_history[n] - lc.piston_history[0]) / n : 0
         lc.piston_impulse_hist.push(lc.frame_impulse)
-        if (lc.piston_impulse_hist.length > state_volume.iteration_limit) {
-            lc.piston_impulse_hist.shift()
-        }
+        if (lc.piston_impulse_hist.length > state_volume.iteration_limit) { lc.piston_impulse_hist.shift() }
         lc.frame_impulse = 0
     }
     if (state_volume.freedom === "variable") { // All other Processes
-        let vol = (wallposX - wall0X) * (wallposY - wall0Y)
 
         // piston movement
         /// impluse on piston
         lc.piston_impulse_hist.push(lc.frame_impulse)
         lc.frame_impulse = 0
 
-        if (lc.piston_impulse_hist.length > state_volume.iteration_limit) {
-            lc.piston_impulse_hist.shift()
-        }
+        if (lc.piston_impulse_hist.length > state_volume.iteration_limit) { lc.piston_impulse_hist.shift() }
         let sum_pressure = 0
         for (let i = 0; i < lc.piston_impulse_hist.length; i++) {
             sum_pressure += lc.piston_impulse_hist[i]
         }
-        let AvgImpulse = sum_pressure / lc.piston_impulse_hist.length
+        AvgImpulse = sum_pressure / lc.piston_impulse_hist.length
 
         // motion of piston
         lc.piston_velocity += (lc.external_Force - AvgImpulse) / lc.piston_mass
@@ -600,9 +581,7 @@ function updateVolume(particles, state, state_volume, border) {
 
         // volume history
         lc.volume_history.push(state_volume.latest)
-        if (lc.volume_history.length > state_volume.iteration_limit + 1) {
-            lc.volume_history.shift()
-        }
+        if (lc.volume_history.length > state_volume.iteration_limit + 1) { lc.volume_history.shift() }
     }
 }
 
@@ -645,6 +624,35 @@ function drawPiston(p, state, border) {
  * data_store => stores data essential for average calculations
  */
 
+class state_volume {
+    latest = 0;
+    target = 0;
+    iteration_limit = 0;
+    freedom = "fixed";
+    data_store = { volume_history: [], piston_history: [], piston_velocity: 0, piston_mass: 0, external_Force: 0, piston_impulse_hist: [], frame_impulse: 0 };
+}
+
+/**
+ * Sets up Volume State
+ * @param {number} iteration_limit - Frames averaged
+ * @param {"fixed"|"set"|"variable"} freedom - Control mode
+ * @param {number} piston_mass - Mass of the pistion 
+ * @param {number} external_Force - External Force on Piston
+ * @returns - State array of Volume
+ */
+function newStateVolume(iteration_limit, freedom, piston_mass, external_Force) {
+    return Object.assign(new state_volume, { iteration_limit, freedom, data_store: { volume_history: [], piston_history: [], piston_velocity: 0, piston_mass, external_Force, piston_impulse_hist: [], frame_impulse: 0 } })
+}
+
+/**
+ * Work path
+ * @property {number} latest - Current value
+ * @property {number} target - Goal value
+ * @property {number} iteration_limit - Frames averaged
+ * @property {"macroscopic"|"microscopic"} freedom - Control mode
+ * @property {"overall"|"fine"|"complete"} degree - Degree of precision
+ * @property {Object} data_store - Frame Work
+ */
 class path_work {
     latest = 0;
     target = 0;
@@ -653,6 +661,25 @@ class path_work {
     degree = "overall";
     data_store = { frame_dW: 0 };
 }
+/**
+ * Sets up Work Path
+ * @param {"macroscopic"|"microscopic"} freedom - Control mode 
+ * @param {"overall"|"fine"|"complete"} degree - Degree of precision 
+ * @returns 
+ */
+function newPathWork(freedom, degree) {
+    return Object.assign(new path_work, { freedom, degree })
+}
+
+/**
+ * Heat Exchange path
+ * @property {number} latest - Current value
+ * @property {number} target - Goal value
+ * @property {number} iteration_limit - Frames averaged
+ * @property {"macroscopic"|"microscopic"} freedom - Control mode
+ * @property {"overall"|"fine"|"complete"} - Degree of precision
+ * @property {Object} data_store - dQ Calculations
+ */
 class path_heat_exchange {
     latest = 0;
     target = 0;
@@ -660,6 +687,9 @@ class path_heat_exchange {
     freedom = "macroscopic";
     degree = "overall";
     data_store = { thermostat_dQ: 0, rebound_dQ: 0 };
+}
+function newPathHeatExchange() {
+    return new path_heat_exchange
 }
 // class state_entropy {   Defunct for now.
 //     latest = 0;
@@ -672,6 +702,7 @@ class path_heat_exchange {
 function update_work(state, path_work, history, state_pressure, state_temperature, state_volume, border) {
     let [wallposX, wallposY, wall0X, wall0Y] = border;
     let lc = path_work.data_store
+    let P, dV, work, n
 
     function avgPistonForce() {
         let sum = 0
@@ -680,26 +711,26 @@ function update_work(state, path_work, history, state_pressure, state_temperatur
     }
 
     if (path_work.freedom === "macroscopic" && path_work.degree === "overall") {
-        let P = avgPistonForce() / (wallposX - wall0X)
-        let dV = state_volume.latest - state_volume.data_store.volume_history[0]
+        P = avgPistonForce() / (wallposX - wall0X)
+        dV = state_volume.latest - state_volume.data_store.volume_history[0]
         path_work.latest = -(P * dV)
     }
     if (path_work.freedom === "macroscopic" && path_work.degree === "fine") {
-        let work = 0
-        let n = Math.min(state_volume.data_store.volume_history.length, state_volume.data_store.piston_impulse_hist.length)
+        work = 0
+        n = Math.min(state_volume.data_store.volume_history.length, state_volume.data_store.piston_impulse_hist.length)
+        P = avgPistonForce() / (wallposX - wall0X)
         for (let i = 1; i < n; i++) {
-            let P = state_volume.data_store.piston_impulse_hist[i] / (wallposX - wall0X)
-            let dV = state_volume.data_store.volume_history[i] - state_volume.data_store.volume_history[i - 1]
+            dV = state_volume.data_store.volume_history[i] - state_volume.data_store.volume_history[i - 1]
             work -= (P * dV)
         }
         path_work.latest = work
     }
     if (path_work.freedom === "macroscopic" && path_work.degree === "complete") {
-        let work = 0
-        let n = history.length
+        work = 0
+        n = Math.min(state_volume.data_store.volume_history.length, state_volume.data_store.piston_impulse_hist.length)
         for (let i = 1; i < n; i++) {
-            let P = history[i].pressure
-            let dV = history[i].volume - history[i - 1].volume
+            P = state_volume.data_store.piston_impulse_hist[i] / (wallposX - wall0X)
+            dV = state_volume.data_store.volume_history[i] - state_volume.data_store.volume_history[i - 1]
             work -= (P * dV)
         }
         path_work.latest = work
@@ -713,26 +744,17 @@ function update_work(state, path_work, history, state_pressure, state_temperatur
 function update_heat_exchange(state, path_heat_exchange, history, state_pressure, state_temperature, state_volume, border) {
     let [wallposX, wallposY, wall0X, wall0Y] = border;
     let lc = path_heat_exchange.data_store
+    let hist, n, Q = 0
 
     if (state_temperature.freedom === "set") {
-        let hist = state_temperature.data_store.temperature_history
-        let n = hist.length
+        hist = state_temperature.data_store.temperature_history
+        n = hist.length
         if (n >= 2) {
             lc.thermostat_dQ = (lc.thermostat_dQ || 0) + state.nballs * (hist[n - 1] - hist[n - 2])
         }
     }
 
-    if (path_heat_exchange.freedom === "macroscopic" && path_heat_exchange.degree === "overall") {
-        let Q = 0
-        Q += lc.thermostat_dQ || 0
-        Q += lc.rebound_dQ || 0
-        path_heat_exchange.latest = Q
-        lc.thermostat_dQ = 0
-        lc.rebound_dQ = 0
-    }
-
-    if (path_heat_exchange.freedom === "microscopic" && path_heat_exchange.degree === "overall") {
-        let Q = 0
+    if ((path_heat_exchange.freedom === "macroscopic" || path_heat_exchange.freedom === "microscopic") && path_heat_exchange.degree === "overall") {
         Q += lc.thermostat_dQ || 0
         Q += lc.rebound_dQ || 0
         path_heat_exchange.latest = Q
