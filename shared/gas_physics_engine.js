@@ -821,3 +821,14 @@ function newSlider(state, sliderDiv, readoutDiv, sliderMin, sliderMax, scale, un
 
     return { temp_slider, temp_readout }
 }
+
+function newReadout(readoutDiv, scale, unit) {
+    return {
+        div: document.getElementById(readoutDiv),
+        scale: scale,
+        unit: unit
+    }
+}
+function sync(state, readout) {
+    readout.div.textContent = Math.round(state.latest * readout.scale) + readout.unit
+}

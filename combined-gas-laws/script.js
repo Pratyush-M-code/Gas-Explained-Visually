@@ -1,39 +1,18 @@
 function boyle_law_sim(p) {
-    let side, diameter, matter, view, selected, target, border, plunger;
-
-    let state_pressure = { impulse: 0, frames: 0, pressureSum: 0, n: 0, iteration_counter: 60, curveDrawn: false, minVolumeFrames: 0 };
-    const pressure_readout = document.getElementById('boyle-law-pressure-readout')
-
-    let min_side, currentWall = 0
-    const volume = document.getElementById('boyle-law-volume')
-    const volume_readout = document.getElementById('boyle-law-volume-readout')
+    let state, matter, Pressure, Temperature, Volume, border, VolumeUI, PressureReadout, selected
 
     p.setup = function () {
-        side = getCanvasSize(400, 'boyle_law_sim');
-        diameter = 15;
-        selected = null
+        state = newStateSimulation('boyle_law_sim', 60, 15, 1, 400, 0)
+        p.createCanvas(state.canvasSize, state.canvasSize).parent('boyle_law_sim')
+        matter = balls_init(state, 120)
 
-        p.createCanvas(side, side).parent('boyle_law_sim');
-        matter = balls_init(60, side, 'boyle_law_sim');
-        matter = balls_vrandom(matter, 120);
-        view = Visible('boyle_law_sim');
-        border = [side, side, 0, 0]
-        target = 0
+        Pressure = newStatePressure(60, 'variable')
+        Temperature = newStateTemperature(60, 'fixed', 0.1, 200)
+        Volume = newStateVolume(60, 'set', 10, 20)
+        border = [state.canvasSize, state.canvasSize, 0, 0]
 
-        //slider
-        min_side = side / 3
-        volume.max = Math.round(side * side)
-        volume.min = Math.round(side * min_side)
-        volume.value = volume.max
-        volume_readout.textContent = volume.value / 10000 + ' unit^2'
-        volume.addEventListener('input', () => {
-            target = side - (volume.value / side)
-            volume_readout.textContent = Math.round(volume.value / 10000) + ' unit^2'
-            target = side - (volume.value / side);
-        })
-
-        //plunger
-        plunger = initPlunger(side, 0, 0.001, 0, 0.9, false);
+        VolumeUI = newSlider(Volume, 'boyle-law-volume', 'boyle-law-volume-readout', (state.canvasSize / 3) * state.canvasSize, state.canvasSize ** 2, 1, ' unit^2')
+        PressureReadout = newReadout('boyle-law-pressure-readout', 1, ' Pa')
 
         //chart
         Plotly.newPlot('boyle_law_graph', [{
