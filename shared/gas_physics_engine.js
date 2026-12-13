@@ -594,6 +594,7 @@ function updateVolume(particles, state, state_volume, border) {
         // motion of piston
         lc.piston_velocity += (lc.external_Force - AvgImpulse) / lc.piston_mass
         lc.piston_velocity = Math.max(-state.diameter, Math.min(state.diameter, lc.piston_velocity))
+        lc.piston_velocity *= 0.95
 
         // setting volume
         wall0Y += lc.piston_velocity
@@ -876,6 +877,16 @@ class graph {
         Frames: 0,
     }
 }
+
+/**
+ * Run this to initalize new graph
+ * @param {String} div Name of div
+ * @param {String} title Name of Graph
+ * @param {String} xTitle Label of X axis
+ * @param {String} yTitle Label of Y axis
+ * @param {Number} minFrames Minimum frames between each itiration
+ * @returns 
+ */
 function newGraph(div, title, xTitle, yTitle, minFrames) {
     let temp = new graph
     temp.div = div
@@ -885,6 +896,15 @@ function newGraph(div, title, xTitle, yTitle, minFrames) {
     temp.trigger.minFrames = minFrames
     return temp
 }
+
+/**
+ * Run this in p.draw to update graph with trend
+ * @param {graph} graph State of Graph
+ * @param {state} state_x State fuction of x axis
+ * @param {state} state_y State fuction of y axis
+ * @param {Number} state_xScale Scaling metric
+ * @param {Number} state_yScale Scaling metric
+ */
 function updateGraph(graph, state_x, state_y, state_xScale = 1, state_yScale = 1) {
     let tg = graph.trigger
     tg.Frames++

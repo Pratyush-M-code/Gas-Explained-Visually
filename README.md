@@ -106,6 +106,19 @@ class state_volume {
 }
 ```
 
+#### UI Handlers
+
+- New class! graph { div = " "; design = { x: [], y: [], type: 'scatter', mode: 'markers', marker: { color: '#B7410E' }};
+    labels = { title: "", xaxis: { title: "" }, yaxis: { title: "" }};
+    trigger = { trigger: false, minFrames: 0, Frames: 0,}
+}
+
+- To initizalize a new graph use newGraph(div, title, xTitle, yTitle, minFrames) {
+
+- This is to update a graph once trigger is fulfilled and every FrameCounter Frames updateGraph(graph, state_x, state_y, state_xScale = 1, state_yScale = 1)  P.S. This will also draw a trend
+
+- Draws the trend by using the fuction x = a*y**b and using log fuctions for normalization function drawTrend(graphDiv)
+
 ## Usage
 
 [Click Me!](https://pratyush-m-code.github.io/Gas-Explained-Visually/)

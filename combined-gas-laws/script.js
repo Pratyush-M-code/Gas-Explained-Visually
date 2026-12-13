@@ -1,5 +1,5 @@
 function boyle_law_sim(p) {
-    let state, matter, Pressure, Temperature, Volume, border, VolumeUI, PressureReadout, selected
+    let state, matter, Pressure, Temperature, Volume, border, VolumeUI, PressureReadout, PVGraph, selected
 
     p.setup = function () {
         state = newStateSimulation('boyle_law_sim', 600, 6, 1, 400, 0)
@@ -69,6 +69,65 @@ function boyle_law_sim(p) {
         }
 
         updateGraph(PVGraph, Volume, Pressure, 1, 10 ** 5)
+
+    }
+}
+
+function charles_law_sim(p) {
+    let state, matter, Pressure, Temperature, Volume, border, TemperatureUI, VolumeReadout, TVGraph, kelvin
+
+    p.setup = function () {
+        state = newStateSimulation('charles_law_sim', 150, 6, 1, 400, 0)
+        p.createCanvas(state.canvasSize, state.canvasSize).parent('charles_law_sim')
+        const KE = 75
+        matter = balls_init(state, KE)
+        const T0 = KE / matter.length
+        kelvin = 300 / T0
+
+        Pressure = newStatePressure(60, 'fixed')
+        Temperature = newStateTemperature(60, 'set', 0.1, 200)
+        Volume = newStateVolume(60, 'variable', 10, KE / (state.canvasSize * 0.375))
+        border = [state.canvasSize, state.canvasSize, 0, 0]
+
+        document.getElementById('charles-law-temperature').step = 'any'
+        TemperatureUI = newSlider(Temperature, 'charles-law-temperature', 'charles-law-temperature-readout', 0.5 * T0, 2 * T0, kelvin, ' K')
+        VolumeReadout = newReadout('charles-law-volume-readout', 1, ' unit²')
+
+        //chart
+        TVGraph = newGraph('charles_law_graph', 'Temperature Vs Volume', 'Volume (unit²)', 'Temperature (K)', 50)
+        Plotly.newPlot(TVGraph.div, [TVGraph.design], TVGraph.labels)
+
+        getUserVisible(state)
+    }
+
+    p.draw = function () {
+        if (!state.userViewing) return
+        p.background(...bgTempChange(matter, Temperature));
+
+        for (let i of matter) {
+            updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
+        }
+
+        checkcollision(matter, state)
+        updateVolume(matter, state, Volume, border)
+
+        for (let i of matter) {
+            updateparticle(i, state, Volume, null, null, 1, border)
+            p.fill("black");
+            p.noStroke()
+            p.circle(i.x, i.y, state.diameter - 0.1)
+        }
+
+        updatePressure(matter, state, Pressure, border)
+        updateTemperature(matter, state, Temperature, border)
+        sync(Volume, VolumeReadout)
+        drawPiston(p, state, border)
+
+        if (TemperatureUI.slider.value == TemperatureUI.slider.min) {
+            TVGraph.trigger.trigger = true
+        }
+
+        updateGraph(TVGraph, Volume, Temperature, 1, kelvin)
 
     }
 }
@@ -384,5 +443,5 @@ function boyle_law_sim(p) {
 // }
 
 // new p5(gay_lussac_law_sim);
-// new p5(charles_law_sim);
+new p5(charles_law_sim);
 new p5(boyle_law_sim);
