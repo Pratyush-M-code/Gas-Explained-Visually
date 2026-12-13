@@ -5,7 +5,7 @@ function sim_404(p) {
         // Setting up intial values
         state = newStateSimulation('404', 64, 25, 1, 4000, 0)
         p.createCanvas(state.canvasSize, state.canvasSize).parent('404')
-        matter = balls_init(state, 20)
+        matter = balls_init(state, 1000)
 
         Pressure = newStatePressure(60, 'variable')
         Temperature = newStateTemperature(60, 'set', 0.1, 200)

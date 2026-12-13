@@ -467,7 +467,23 @@ function updateTemperature(particles, state, state_temperature, border) {
     const [wallposX, wallposY, wall0X, wall0Y] = border;
     let lc = state_temperature.data_store
     if (state_temperature.freedom === "fixed") { // Isothermal Process
+        let ke = 0
+        for (const p of particles) ke += (p.vx * p.vx + p.vy * p.vy) / 2
+        const temp_now = Math.max(ke / particles.length, 1e-6)
 
+        if (!state_temperature.target) state_temperature.target = temp_now
+
+        const scale = 1 + lc.strength_tempChange * (Math.sqrt(state_temperature.target / temp_now) - 1)
+        for (const p of particles) {
+            p.vx *= scale
+            p.vy *= scale
+        }
+
+        state_temperature.latest = temp_now
+        lc.temperature_history.push(temp_now)
+        if (lc.temperature_history.length > state_temperature.iteration_limit + 1) {
+            lc.temperature_history.shift()
+        }
     }
     if (state_temperature.freedom === "set") { // Processes where Temperature is controlled
         let ke = 0
@@ -522,6 +538,7 @@ function bgTempChange(particles, state_temperature) {
 
 function updateVolume(particles, state, state_volume, border) {
     let [wallposX, wallposY, wall0X, wall0Y] = border;
+    const oldY = wall0Y
     let lc = state_volume.data_store // local
     let vol = (wallposX - wall0X) * (wallposY - wall0Y)
     let dif, limitMotion, AvgImpulse, n
@@ -535,7 +552,12 @@ function updateVolume(particles, state, state_volume, border) {
 
         // setting volume
         dif = (state_volume.target - vol)
-        limitMotion = state.diameter * (wallposX - wall0X)
+
+        let v2 = 0
+        for (const q of particles) v2 += q.vx * q.vx + q.vy * q.vy
+        const vrms = Math.sqrt(v2 / particles.length)
+        limitMotion = (wallposX - wall0X) * 0.5 * vrms
+
         dif = Math.max(-limitMotion, Math.min(limitMotion, dif))
         wall0Y = wallposY - (vol + dif) / (wallposX - wall0X)
         wall0Y = Math.max(0, Math.min(wallposY - 2 * state.diameter, wall0Y))
@@ -550,7 +572,7 @@ function updateVolume(particles, state, state_volume, border) {
         lc.piston_history.push(wall0Y)
         if (lc.piston_history.length > state_volume.iteration_limit + 1) { lc.piston_history.shift() }
         n = lc.piston_history.length - 1
-        lc.piston_velocity = n > 0 ? (lc.piston_history[n] - lc.piston_history[0]) / n : 0
+        lc.piston_velocity = wall0Y - oldY
         lc.piston_impulse_hist.push(lc.frame_impulse)
         if (lc.piston_impulse_hist.length > state_volume.iteration_limit) { lc.piston_impulse_hist.shift() }
         lc.frame_impulse = 0
@@ -812,14 +834,14 @@ function newSlider(state, sliderDiv, readoutDiv, sliderMin, sliderMax, scale, un
     temp_slider.value = (sliderMin + sliderMax) / 2
 
     function sync() {
-        state.target = temp_slider.value * scale
+        state.target = temp_slider.value
         temp_readout.textContent = Math.round(temp_slider.value * scale) + unit
     }
-    sync()  // set initial target 
+    sync()
 
     temp_slider.addEventListener('input', sync)
 
-    return { temp_slider, temp_readout }
+    return { slider: temp_slider, readout: temp_readout }
 }
 
 function newReadout(readoutDiv, scale, unit) {
@@ -831,4 +853,87 @@ function newReadout(readoutDiv, scale, unit) {
 }
 function sync(state, readout) {
     readout.div.textContent = Math.round(state.latest * readout.scale) + readout.unit
+}
+
+// Graph UI Handlers
+class graph {
+    div = " ";
+    design = {
+        x: [],
+        y: [],
+        type: 'scatter',
+        mode: 'markers',
+        marker: { color: '#B7410E' }
+    };
+    labels = {
+        title: "",
+        xaxis: { title: "" },
+        yaxis: { title: "" }
+    };
+    trigger = {
+        trigger: false,
+        minFrames: 0,
+        Frames: 0,
+    }
+}
+function newGraph(div, title, xTitle, yTitle, minFrames) {
+    let temp = new graph
+    temp.div = div
+    temp.labels.title = title
+    temp.labels.xaxis.title = xTitle
+    temp.labels.yaxis.title = yTitle
+    temp.trigger.minFrames = minFrames
+    return temp
+}
+function updateGraph(graph, state_x, state_y, state_xScale = 1, state_yScale = 1) {
+    let tg = graph.trigger
+    tg.Frames++
+
+    let x = state_x.latest * state_xScale
+    let y = state_y.latest * state_yScale
+
+    if (tg.Frames >= tg.minFrames) {
+        Plotly.extendTraces(graph.div, { x: [[x]], y: [[y]] }, [0], 200)
+        drawTrend(graph.div)
+        tg.Frames = 0
+        tg.trigger = true
+    } else {
+        tg.trigger = false
+    }
+}
+function drawTrend(graphDiv) {
+    const gd = document.getElementById(graphDiv)
+    const xs = gd.data[0].x, ys = gd.data[0].y
+
+    let lx, ly
+    let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0, min = Infinity, max = -Infinity
+    for (let i = 0; i < xs.length; i++) {
+        const x = Number(xs[i]), y = Number(ys[i])
+        if (!(x > 0 && y > 0)) continue
+        lx = Math.log(x)
+        ly = Math.log(y)
+        n++; sx += lx; sy += ly; sxx += lx * lx; sxy += lx * ly
+        min = Math.min(min, x)
+        max = Math.max(max, x)
+    }
+    if (n < 2 || max - min < 0.05 * max) return
+
+    const b = (n * sxy - sx * sy) / (n * sxx - sx * sx)
+    const a = Math.exp((sy - b * sx) / n)
+
+    const x = [], y = []
+    for (let i = 0; i <= 50; i++) {
+        const v = min + (i / 50) * (max - min)
+        x.push(v)
+        y.push(a * v ** b)
+    }
+
+    if (gd.data.length > 1) Plotly.deleteTraces(gd, 1)
+    Plotly.addTraces(gd, {
+        x, y,
+        type: 'scatter',
+        mode: 'lines',
+        line: { color: '#9c2f00', dash: 'dash' },
+        name: `Trend`
+    })
 }
