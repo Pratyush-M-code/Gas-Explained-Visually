@@ -133,6 +133,64 @@ function charles_law_sim(p) {
     }
 }
 
+function gay_lussac_law_sim(p) {
+    let state, matter, Pressure, Temperature, Volume, border, TemperatureUI, PressureReadout, TPGraph, kelvin
+
+    p.setup = function () {
+        state = newStateSimulation('gay_lussac_law_sim', 75, 5, 1, 400, 0)
+        p.createCanvas(state.canvasSize, state.canvasSize).parent('gay_lussac_law_sim')
+        const KE = 75
+        matter = balls_init(state, KE)
+        const T0 = KE / matter.length
+        kelvin = 300 / T0
+
+        Pressure = newStatePressure(60, 'variable')
+        Temperature = newStateTemperature(60, 'set', 0.1, 50)
+        Volume = newStateVolume(60, 'fixed', 10, KE / (state.canvasSize * 0.375))
+        border = [state.canvasSize, state.canvasSize, 0, 0]
+
+        document.getElementById('gay-lussac-law-temperature').step = 'any'
+        TemperatureUI = newSlider(Temperature, 'gay-lussac-law-temperature', 'gay-lussac-law-temperature-readout', 0.5 * T0, 2 * T0, kelvin, ' K')
+        PressureReadout = newReadout('gay-lussac-law-pressure-readout', 10 ** 5, ' Pa')
+
+        //chart
+        TPGraph = newGraph('gay_lussac_law_graph', 'Temperature Vs Pressure', 'Pressure (Pa)', 'Temperature (K)', 600, 300)
+        Plotly.newPlot(TPGraph.div, [TPGraph.design], TPGraph.labels)
+
+        getUserVisible(state)
+
+        state.speed = 10
+    }
+
+    p.draw = function () {
+        if (!state.userViewing) return
+
+        for (let step = 0; step < state.speed; step++) {
+            // for (let i of matter) updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
+
+            checkcollision(matter, state)
+            updateVolume(matter, state, Volume, border)
+
+            for (let i of matter) {
+                updateparticle(i, state, Volume, null, null, 1, border)
+            }
+
+            updatePressure(matter, state, Pressure, border)
+            updateTemperature(matter, state, Temperature, border)
+
+            updateGraph(TPGraph, Temperature, Pressure, Temperature, 10 ** 5, kelvin)
+        }
+
+        p.background(...bgTempChange(matter, Temperature))
+        for (let i of matter) {
+            p.fill("black")
+            p.noStroke()
+            p.circle(i.x, i.y, state.diameter - 0.1)
+        }
+        sync(Pressure, PressureReadout)
+    }
+}
+
 // function gay_lussac_law_sim(p) {
 //     let side, diameter, matter, view, selected, target, border;
 
@@ -284,6 +342,6 @@ function charles_law_sim(p) {
 //     }
 // }
 
-// new p5(gay_lussac_law_sim);
+new p5(gay_lussac_law_sim);
 new p5(charles_law_sim);
 new p5(boyle_law_sim);
