@@ -15,10 +15,12 @@ function boyle_law_sim(p) {
         PressureReadout = newReadout('boyle-law-pressure-readout', 10 ** 5, ' Pa')
 
         //chart
-        PVGraph = newGraph('boyle_law_graph', 'Pressure Vs Volume', 'Volume (unit²)', 'Pressure (Pa)', 50)
+        PVGraph = newGraph('boyle_law_graph', 'Pressure Vs Volume', 'Volume (unit²)', 'Pressure (Pa)', 150, 100)
         Plotly.newPlot(PVGraph.div, [PVGraph.design], PVGraph.labels)
 
         getUserVisible(state)
+
+        state.speed = 2
     }
 
     p.mousePressed = function () {
@@ -37,24 +39,27 @@ function boyle_law_sim(p) {
 
     p.draw = function () {
         if (!state.userViewing) return
-        p.background(p.color('#a7a7a7'));
 
-        for (let i of matter) {
-            updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
+        for (let step = 0; step < state.speed; step++) {
+            // for (let i of matter) updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
+
+            checkcollision(matter, state)
+            updateVolume(matter, state, Volume, border)
+
+            for (let i of matter) {
+                updateparticle(i, state, Volume, null, null, 1, border)
+            }
+
+            updatePressure(matter, state, Pressure, border)
+            updateTemperature(matter, state, Temperature, border)
         }
 
-        checkcollision(matter, state)
-        updateVolume(matter, state, Volume, border)
-
+        p.background(p.color('#a7a7a7'));
         for (let i of matter) {
-            updateparticle(i, state, Volume, null, null, 1, border)
             p.fill("black");
             p.noStroke()
             p.circle(i.x, i.y, state.diameter - 0.1)
         }
-
-        updatePressure(matter, state, Pressure, border)
-        updateTemperature(matter, state, Temperature, border)
         sync(Pressure, PressureReadout)
         drawPiston(p, state, border)
 
@@ -63,21 +68,16 @@ function boyle_law_sim(p) {
             p.stroke('black')
             drawVector(p, p.mouseX, p.mouseY, selected.x, selected.y)
         }
-
-        if (VolumeUI.slider.value == VolumeUI.slider.min) {
-            PVGraph.trigger.trigger = true
-        }
-
-        updateGraph(PVGraph, Volume, Pressure, 1, 10 ** 5)
+        updateGraph(PVGraph, Volume, Volume, Pressure, 1, 1e5)
 
     }
 }
 
 function charles_law_sim(p) {
-    let state, matter, Pressure, Temperature, Volume, border, TemperatureUI, VolumeReadout, TVGraph, kelvin
+    let state, matter, Pressure, Temperature, Volume, border, TemperatureUI, VolumeReadout, TVGraph, kelvin, lastTarget, volumeSum
 
     p.setup = function () {
-        state = newStateSimulation('charles_law_sim', 150, 6, 1, 400, 0)
+        state = newStateSimulation('charles_law_sim', 150, 3, 1, 400, 0)
         p.createCanvas(state.canvasSize, state.canvasSize).parent('charles_law_sim')
         const KE = 75
         matter = balls_init(state, KE)
@@ -85,7 +85,7 @@ function charles_law_sim(p) {
         kelvin = 300 / T0
 
         Pressure = newStatePressure(60, 'fixed')
-        Temperature = newStateTemperature(60, 'set', 0.1, 200)
+        Temperature = newStateTemperature(60, 'set', 0.1, 50)
         Volume = newStateVolume(60, 'variable', 10, KE / (state.canvasSize * 0.375))
         border = [state.canvasSize, state.canvasSize, 0, 0]
 
@@ -94,41 +94,42 @@ function charles_law_sim(p) {
         VolumeReadout = newReadout('charles-law-volume-readout', 1, ' unit²')
 
         //chart
-        TVGraph = newGraph('charles_law_graph', 'Temperature Vs Volume', 'Volume (unit²)', 'Temperature (K)', 50)
+        TVGraph = newGraph('charles_law_graph', 'Temperature Vs Volume', 'Volume (unit²)', 'Temperature (K)', 600, 300)
         Plotly.newPlot(TVGraph.div, [TVGraph.design], TVGraph.labels)
 
         getUserVisible(state)
+
+        state.speed = 10
     }
 
     p.draw = function () {
         if (!state.userViewing) return
-        p.background(...bgTempChange(matter, Temperature));
 
-        for (let i of matter) {
-            updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
+        for (let step = 0; step < state.speed; step++) {
+            // for (let i of matter) updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
+
+
+            checkcollision(matter, state)
+            updateVolume(matter, state, Volume, border)
+
+            for (let i of matter) {
+                updateparticle(i, state, Volume, null, null, 1, border)
+            }
+
+            updatePressure(matter, state, Pressure, border)
+            updateTemperature(matter, state, Temperature, border)
+
+            updateGraph(TVGraph, Temperature, Volume, Temperature, 1, kelvin)
         }
 
-        checkcollision(matter, state)
-        updateVolume(matter, state, Volume, border)
-
+        p.background(...bgTempChange(matter, Temperature))
         for (let i of matter) {
-            updateparticle(i, state, Volume, null, null, 1, border)
-            p.fill("black");
+            p.fill("black")
             p.noStroke()
             p.circle(i.x, i.y, state.diameter - 0.1)
         }
-
-        updatePressure(matter, state, Pressure, border)
-        updateTemperature(matter, state, Temperature, border)
-        sync(Volume, VolumeReadout)
         drawPiston(p, state, border)
-
-        if (TemperatureUI.slider.value == TemperatureUI.slider.min) {
-            TVGraph.trigger.trigger = true
-        }
-
-        updateGraph(TVGraph, Volume, Temperature, 1, kelvin)
-
+        sync(Volume, VolumeReadout)
     }
 }
 

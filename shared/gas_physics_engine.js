@@ -6,6 +6,7 @@ class stateSimulation {
     gravity = 0; // optional
     canvasSize = 0; // set by getCanvasSize()
     userViewing = false; // set by getUserVisible()
+    speed = 1;
     selectedParticle = null;
     contextTimer = 3600000;
     matter = {
@@ -594,7 +595,7 @@ function updateVolume(particles, state, state_volume, border) {
         // motion of piston
         lc.piston_velocity += (lc.external_Force - AvgImpulse) / lc.piston_mass
         lc.piston_velocity = Math.max(-state.diameter, Math.min(state.diameter, lc.piston_velocity))
-        lc.piston_velocity *= 0.95
+        lc.piston_velocity *= 0.98
 
         // setting volume
         wall0Y += lc.piston_velocity
@@ -872,9 +873,12 @@ class graph {
         yaxis: { title: "" }
     };
     trigger = {
-        trigger: false,
-        minFrames: 0,
-        Frames: 0,
+        wait: 0,
+        samples: 0,
+        steady: 0,
+        xSum: 0,
+        ySum: 0,
+        lastTarget: null
     }
 }
 
@@ -883,42 +887,50 @@ class graph {
  * @param {String} div Name of div
  * @param {String} title Name of Graph
  * @param {String} xTitle Label of X axis
- * @param {String} yTitle Label of Y axis
- * @param {Number} minFrames Minimum frames between each itiration
- * @returns 
+ * @param {String} yTitle Label of Y axis 
+ * @param {Number} wait Wait period for state to settle
+ * @param {Number} samples Sample steps for Average
+ * @returns Complete Graph Array
  */
-function newGraph(div, title, xTitle, yTitle, minFrames) {
+function newGraph(div, title, xTitle, yTitle, wait, samples) {
     let temp = new graph
     temp.div = div
     temp.labels.title = title
     temp.labels.xaxis.title = xTitle
     temp.labels.yaxis.title = yTitle
-    temp.trigger.minFrames = minFrames
+    temp.trigger.wait = wait
+    temp.trigger.samples = samples
     return temp
 }
 
 /**
  * Run this in p.draw to update graph with trend
  * @param {graph} graph State of Graph
+ * @param {state} control Slider fuction
  * @param {state} state_x State fuction of x axis
  * @param {state} state_y State fuction of y axis
  * @param {Number} state_xScale Scaling metric
  * @param {Number} state_yScale Scaling metric
  */
-function updateGraph(graph, state_x, state_y, state_xScale = 1, state_yScale = 1) {
+function updateGraph(graph, control, state_x, state_y, state_xScale = 1, state_yScale = 1) {
     let tg = graph.trigger
     tg.Frames++
 
-    let x = state_x.latest * state_xScale
-    let y = state_y.latest * state_yScale
+    if (control.target !== tg.lastTarget) {
+        tg.lastTarget = control.target
+        tg.steady = 0
+        tg.xSum = 0
+        tg.ySum = 0
+    }
+    tg.steady++
 
-    if (tg.Frames >= tg.minFrames) {
-        Plotly.extendTraces(graph.div, { x: [[x]], y: [[y]] }, [0], 200)
+    if (tg.steady > tg.wait && tg.steady <= tg.wait + tg.samples) {
+        tg.xSum += state_x.latest * state_xScale
+        tg.ySum += state_y.latest * state_yScale
+    }
+    if (tg.steady === tg.wait + tg.samples) {
+        Plotly.extendTraces(graph.div, { x: [[tg.xSum / tg.samples]], y: [[tg.ySum / tg.samples]] }, [0], 200)
         drawTrend(graph.div)
-        tg.Frames = 0
-        tg.trigger = true
-    } else {
-        tg.trigger = false
     }
 }
 function drawTrend(graphDiv) {
