@@ -846,14 +846,19 @@ function newSlider(state, sliderDiv, readoutDiv, sliderMin, sliderMax, scale, un
     return { slider: temp_slider, readout: temp_readout }
 }
 
-function newReadout(readoutDiv, scale, unit) {
+function newReadout(readoutDiv, scale, unit, updateIntervalMs = 200) {
     return {
         div: document.getElementById(readoutDiv),
         scale: scale,
-        unit: unit
+        unit: unit,
+        lastUpdate: 0,
+        updateIntervalMs: updateIntervalMs
     }
 }
 function sync(state, readout) {
+    const now = performance.now()
+    if (now - readout.lastUpdate < readout.updateIntervalMs) return
+    readout.lastUpdate = now
     readout.div.textContent = Math.round(state.latest * readout.scale) + readout.unit
 }
 
