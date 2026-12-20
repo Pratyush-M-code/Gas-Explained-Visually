@@ -833,6 +833,7 @@ function newSlider(state, sliderDiv, readoutDiv, sliderMin, sliderMax, scale, un
 
     temp_slider.min = sliderMin
     temp_slider.max = sliderMax
+    temp_slider.step = 'any'
     temp_slider.value = (sliderMin + sliderMax) / 2
 
     function sync() {
