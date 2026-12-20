@@ -1,37 +1,41 @@
 function template_sim(p) {
-    let side, diameter, matter, view, selected;
-    const temp = document.getElementById('template')
-    const temp_readout = document.getElementById('template-readout')
+    let state, matter, Pressure, Temperature, Volume, border, TemplateUI, TemplateReadout, selected
 
     p.setup = function () {
-        side = getCanvasSize(400, 'template_sim');
-        diameter = 15;
-        selected = null
+        state = newStateSimulation('template_sim', numberOfBalls, diameter, wallReboundCoff = 1, maxSize = 400, gravity = 0)
+        p.createCanvas(state.canvasSize, state.canvasSize).parent('template_sim')
+        matter = balls_init(state, intialKE)
 
-        p.createCanvas(side, side).parent('template_sim');
-        matter = balls_init(60, side, 'template_sim', diameter, diameter / 2);
-        matter = balls_vrandom(matter, 0);
-        view = Visible('template_sim')
+        Pressure = newStatePressure(iterationLimit, freedom)
+        Temperature = newStateTemperature(iterationLimit, freedom, tempChange, bgTempChange)
+        Volume = newStateVolume(iterationLimit, freedom, pistonMass = 10, externalForce = 20)
+        border = [state.canvasSize, state.canvasSize, 0, 0]
 
-        //slider
-        temp.min = 0
-        temp.max = 200
-        temp.value = 20
-        temp_readout.textContent = temp.value + ' K'
-        temp.addEventListener('input', () => {
-            temp_readout.textContent = temp.value + ' K'
-        })
+        VolumeUI = newSlider(Volume, 'volume-range', 'volume-readout', (state.canvasSize / 3) * state.canvasSize, state.canvasSize ** 2, 1, ' unit^2')
+
+        kelvin = 300 / (intialKE / matter.length)
+        TemperatureUI = newSlider(Temperature, 'temperature-range', 'temperature-readout', 0.5 * (intialKE / matter.length), 2 * (intialKE / matter.length), kelvin, ' K')
+
+        VolumeReadout = newReadout('volume-readout', 1, ' unit²')
+
+        PressureReadout = newReadout('pressure-readout', 10 ** 5, ' Pa')
+
+        kelvin = 300 / (intialKE / matter.length)
+        TemperatureReadout = newReadout('temperature-readout', kelvin, ' K')
+
+        getUserVisible(state)
+
+        state.speed = 3
     }
 
     p.mousePressed = function () {
         for (let i of matter) {
-            if (mouseInteract(i, p.mouseX, p.mouseY, diameter)) {
+            if (mouseInteract(i, p.mouseX, p.mouseY, state)) {
                 selected = i
                 break
             }
         }
     }
-
     p.mouseReleased = function () {
         if (selected) {
             selected = null
@@ -39,30 +43,32 @@ function template_sim(p) {
     }
 
     p.draw = function () {
-        if (!view.visible) return
+        if (!state.userViewing) return
 
-        p.background(p.color('#a7a7a7'));
+        for (let step = 0; step < state.speed; step++) {
+            // for (let i of matter) updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
 
-        const T = Math.max(3 * (temp.value / 100) ** 2, 0.01)
-        thermostat(matter, T, 0.05, 1)
+            checkcollision(matter, state)
+            updateVolume(matter, state, Volume, border)
 
-        for (let i of matter) {
-            updatematter(i, matter, 0.05, 1, 1, 1, 2, diameter)
+            for (let i of matter) {
+                updateparticle(i, state, Volume, null, null, 1, border)
+            }
+
+            updatePressure(matter, state, Pressure, border)
+            updateTemperature(matter, state, Temperature, border)
         }
 
+        p.background(...bgTempChange(matter, Temperature))
         for (let i of matter) {
-            updateparticle(i, side, diameter, 0.8)
-            p.fill("black");
+            p.fill("black")
             p.noStroke()
-            p.circle(i.x, i.y, diameter - 0.1)
+            p.circle(i.x, i.y, state.diameter - 0.1)
         }
-
-        if (selected) {
-            applyForce(selected, p.mouseX, p.mouseY, diameter, 0.01, 0.5)
-            p.stroke('black')
-            drawVector(p, p.mouseX, p.mouseY, selected.x, selected.y)
-        }
+        drawPiston(p, state, border)
+        sync(state, stateReadout)
     }
 }
+
 
 new p5(template_sim);

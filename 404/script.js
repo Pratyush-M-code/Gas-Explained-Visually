@@ -32,7 +32,7 @@ function sim_404(p) {
     }
 
     p.draw = function () {
-        p.background(p.color('#ffffff'));
+        p.background(...bgTempChange(matter, Temperature));
 
         for (let i of matter) {
             updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
@@ -50,7 +50,6 @@ function sim_404(p) {
 
         updatePressure(matter, state, Pressure, border)
         updateTemperature(matter, state, Temperature, border)
-        bgTempChange(matter, Temperature)
         drawPiston(p, state, border)
 
         // Drag Vector

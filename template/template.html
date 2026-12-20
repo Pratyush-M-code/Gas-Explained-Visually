@@ -34,10 +34,20 @@
             <div class="canvas" id="template_sim" role="img" aria-label="A template for future simulations.">
                 <!-- The canvas will be created here by p5.js -->
                 <div>
-                    <label for="template">
-                        <p>Template: <output id="template-readout"></output></p>
-                    </label>
-                    <input type="range" id="template" aria-label="Template">
+                    <!-- Readout Code -->
+                    <div>
+                        <label for="template-sim-readout">
+                            <p>Readout: <output id="template-sim-readout"></output></p>
+                        </label>
+                    </div>
+                    <!-- Range Input Code-->
+                    <div>
+                        <label for="template-sim-range">
+                            <p>Range: <output id="template-sim-range-readout"></output></p>
+                        </label>
+                        <input type="range" id="template-sim-range" aria-label="Range">
+                    </div>
+
                 </div>
             </div>
         </div>
