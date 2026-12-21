@@ -146,12 +146,13 @@ function balls_init(state, KE, spacing = undefined, offset = undefined) {
  * @param {Object} element Runs on each particle independantly
  * @param {state} state State of Simulation (if not needed input null)
  * @param {state} state_volume State of Volume (if not needed input null)
+ * @param {state} piston Goes with state of Volume (if not needed input null)
  * @param {path} path_work Path of Work (if not needed input null)
  * @param {path} path_heat_exchange Path of Heat Exchange
  * @param {number} wallReboundCoff Rebound from wall
  * @param {number[]} [border] - Optional [wallposX, wallposY, wall0X, wall0Y] to override the boundary. Defaults canvas.
 */
-function updateparticle(element, state, state_volume, path_work, path_heat_exchange, wallReboundCoff = state.wallReboundCoff, border = [state.canvasSize, state.canvasSize, 0, 0]) {
+function updateparticle(element, state, state_volume, piston, path_work, path_heat_exchange, wallReboundCoff = state.wallReboundCoff, border = [state.canvasSize, state.canvasSize, 0, 0]) {
     element.x += element.vx
     element.y += element.vy
     state.wallReboundCoff = wallReboundCoff
@@ -181,11 +182,11 @@ function updateparticle(element, state, state_volume, path_work, path_heat_excha
         let speedBefore = element.vy
         element.y = border[3] + radius
         if (state_volume) {
-            const pv = state_volume.data_store.piston_velocity
+            const pv = piston.velocity
             const rvy = element.vy - pv
             if (rvy < 0) {
                 element.vy = pv - rvy * state.wallReboundCoff
-                state_volume.data_store.frame_impulse += (1 + state.wallReboundCoff) * Math.abs(rvy)
+                piston.frame_impulse += (1 + state.wallReboundCoff) * Math.abs(rvy)
                 if (path_work && path_work.freedom === "microscopic") {
                     let dW = -2 * rvy * pv
                     path_work.data_store.frame_dW = (path_work.data_store.frame_dW || 0) + dW
@@ -418,22 +419,50 @@ class state_volume {
     target = 0;
     iteration_limit = 0;
     freedom = "fixed";
-    data_store = { volume_history: [], piston_history: [], piston_velocity: 0, piston_mass: 0, external_Force: 0, piston_impulse_hist: [], frame_impulse: 0 };
+    data_store = { volume_history: [] };
 }
 
 /**
  * Sets up Volume State
  * @property {number} iteration_limit - Frames averaged
  * @property {"fixed"|"set"|"variable"} freedom - Control mode
- * @param {number} piston_mass - Mass of the pistion 
- * @param {number} external_Force - External Force on Piston
  * @returns - State array of Volume
  */
-function newStateVolume(iteration_limit, freedom, piston_mass, external_Force) {
-    return Object.assign(new state_volume, { iteration_limit, freedom, data_store: { volume_history: [], piston_history: [], piston_velocity: 0, piston_mass, external_Force, piston_impulse_hist: [], frame_impulse: 0 } })
+function newStateVolume(iteration_limit, freedom) {
+    return Object.assign(new state_volume, { iteration_limit, freedom, data_store: { volume_history: [] } })
 }
 
-function updatePressure(particles, state, state_pressure, border) {
+/**
+ * Piston Object
+ * @property {number} history - History of motion of Piston
+ * @property {number} velocity - Velocity of Piston
+ * @property {number} mass - Mass of Piston
+ * @property {number} external_force - External force applied to Piston
+ * @property {number} impulse - Total impulse of a piston
+ * @property {number} frame_impulse - Per frame impulse
+ * @property {number} impulse_hist - History of impulse
+ */
+class object_piston {
+    history = [];
+    velocity = 0;
+    mass = 0;
+    external_force = 0;
+    impulse = 0;
+    frame_impulse = 0;
+    impulse_hist = [];
+}
+
+/**
+ * Defines Piston forces
+ * @param {number} piston_mass - Mass of Piston
+ * @param {number} external_force - External force applied to Piston
+ * @returns State of Piston
+ */
+function newPiston(piston_mass, external_force) {
+    return Object.assign(new object_piston, { mass: piston_mass, external_force: external_force })
+}
+
+function updatePressure(particles, state, state_pressure, border, piston) {
     const [wallposX, wallposY, wall0X, wall0Y] = border;
     let force, perimeter
     if (state_pressure.freedom === "fixed") { // Isobaric Process
@@ -537,17 +566,17 @@ function bgTempChange(particles, state_temperature) {
     return baseColor
 }
 
-function updateVolume(particles, state, state_volume, border) {
+function updateVolume(particles, state, state_volume, border, piston) {
     let [wallposX, wallposY, wall0X, wall0Y] = border;
     const oldY = wall0Y
-    let lc = state_volume.data_store // local
+    let vh = state_volume.data_store.volume_history // local
     let vol = (wallposX - wall0X) * (wallposY - wall0Y)
     let dif, limitMotion, AvgImpulse, n
 
     if (state_volume.freedom === "fixed") { // Isochoric Process
         state_volume.latest = vol
-        lc.piston_velocity = 0
-        lc.frame_impulse = 0
+        piston.velocity = 0
+        piston.frame_impulse = 0
     }
     if (state_volume.freedom === "set") { // Processes where Volume is controlled
 
@@ -566,46 +595,46 @@ function updateVolume(particles, state, state_volume, border) {
         state_volume.latest = vol + dif
 
         // volume history
-        lc.volume_history.push(state_volume.latest)
-        if (lc.volume_history.length > state_volume.iteration_limit + 1) { lc.volume_history.shift() }
+        vh.push(state_volume.latest)
+        if (vh.length > state_volume.iteration_limit + 1) { vh.shift() }
 
         // pistion velocity
-        lc.piston_history.push(wall0Y)
-        if (lc.piston_history.length > state_volume.iteration_limit + 1) { lc.piston_history.shift() }
-        n = lc.piston_history.length - 1
-        lc.piston_velocity = wall0Y - oldY
-        lc.piston_impulse_hist.push(lc.frame_impulse)
-        if (lc.piston_impulse_hist.length > state_volume.iteration_limit) { lc.piston_impulse_hist.shift() }
-        lc.frame_impulse = 0
+        piston.history.push(wall0Y)
+        if (piston.history.length > state_volume.iteration_limit + 1) { piston.history.shift() }
+        n = piston.history.length - 1
+        piston.velocity = wall0Y - oldY
+        piston.impulse_hist.push(piston.frame_impulse)
+        if (piston.impulse_hist.length > state_volume.iteration_limit) { piston.impulse_hist.shift() }
+        piston.frame_impulse = 0
     }
     if (state_volume.freedom === "variable") { // All other Processes
 
         // piston movement
         /// impluse on piston
-        lc.piston_impulse_hist.push(lc.frame_impulse)
-        lc.frame_impulse = 0
+        piston.impulse_hist.push(piston.frame_impulse)
+        piston.frame_impulse = 0
 
-        if (lc.piston_impulse_hist.length > state_volume.iteration_limit) { lc.piston_impulse_hist.shift() }
+        if (piston.impulse_hist.length > state_volume.iteration_limit) { piston.impulse_hist.shift() }
         let sum_pressure = 0
-        for (let i = 0; i < lc.piston_impulse_hist.length; i++) {
-            sum_pressure += lc.piston_impulse_hist[i]
+        for (let i = 0; i < piston.impulse_hist.length; i++) {
+            sum_pressure += piston.impulse_hist[i]
         }
-        AvgImpulse = sum_pressure / lc.piston_impulse_hist.length
+        AvgImpulse = sum_pressure / piston.impulse_hist.length
 
         // motion of piston
-        lc.piston_velocity += (lc.external_Force - AvgImpulse) / lc.piston_mass
-        lc.piston_velocity = Math.max(-state.diameter, Math.min(state.diameter, lc.piston_velocity))
-        lc.piston_velocity *= 0.98
+        piston.velocity += (piston.external_force - AvgImpulse) / piston.mass
+        piston.velocity = Math.max(-state.diameter, Math.min(state.diameter, piston.velocity))
+        piston.velocity *= 0.98
 
         // setting volume
-        wall0Y += lc.piston_velocity
+        wall0Y += piston.velocity
         wall0Y = Math.max(0, Math.min(wallposY - 2 * state.diameter, wall0Y))
         border[3] = wall0Y
         state_volume.latest = (wallposX - wall0X) * (wallposY - wall0Y)
 
         // volume history
-        lc.volume_history.push(state_volume.latest)
-        if (lc.volume_history.length > state_volume.iteration_limit + 1) { lc.volume_history.shift() }
+        vh.push(state_volume.latest)
+        if (vh.length > state_volume.iteration_limit + 1) { vh.shift() }
     }
 }
 
@@ -703,15 +732,15 @@ function newPathHeatExchange() {
 //     data_store = {};
 // }
 
-function update_work(state, path_work, history, state_pressure, state_temperature, state_volume, border) {
+function update_work(state, path_work, history, state_pressure, state_temperature, state_volume, border, piston) {
     let [wallposX, wallposY, wall0X, wall0Y] = border;
     let lc = path_work.data_store
     let P, dV, work, n
 
     function avgPistonForce() {
         let sum = 0
-        for (let i of state_volume.data_store.piston_impulse_hist) sum += i
-        return state_volume.data_store.piston_impulse_hist.length > 0 ? sum / state_volume.data_store.piston_impulse_hist.length : 0
+        for (let i of piston.impulse_hist) sum += i
+        return piston.impulse_hist.length > 0 ? sum / piston.impulse_hist.length : 0
     }
 
     if (path_work.freedom === "macroscopic" && path_work.degree === "overall") {
@@ -721,7 +750,7 @@ function update_work(state, path_work, history, state_pressure, state_temperatur
     }
     if (path_work.freedom === "macroscopic" && path_work.degree === "fine") {
         work = 0
-        n = Math.min(state_volume.data_store.volume_history.length, state_volume.data_store.piston_impulse_hist.length)
+        n = Math.min(state_volume.data_store.volume_history.length, piston.impulse_hist.length)
         P = avgPistonForce() / (wallposX - wall0X)
         for (let i = 1; i < n; i++) {
             dV = state_volume.data_store.volume_history[i] - state_volume.data_store.volume_history[i - 1]
@@ -731,9 +760,9 @@ function update_work(state, path_work, history, state_pressure, state_temperatur
     }
     if (path_work.freedom === "macroscopic" && path_work.degree === "complete") {
         work = 0
-        n = Math.min(state_volume.data_store.volume_history.length, state_volume.data_store.piston_impulse_hist.length)
+        n = Math.min(state_volume.data_store.volume_history.length, piston.impulse_hist.length)
         for (let i = 1; i < n; i++) {
-            P = state_volume.data_store.piston_impulse_hist[i] / (wallposX - wall0X)
+            P = piston.impulse_hist[i] / (wallposX - wall0X)
             dV = state_volume.data_store.volume_history[i] - state_volume.data_store.volume_history[i - 1]
             work -= (P * dV)
         }

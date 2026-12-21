@@ -1,5 +1,5 @@
 function boyle_law_sim(p) {
-    let state, matter, Pressure, Temperature, Volume, border, VolumeUI, PressureReadout, PVGraph, selected
+    let state, matter, Pressure, Temperature, Volume, border, piston, VolumeUI, PressureReadout, PVGraph, selected
 
     p.setup = function () {
         state = newStateSimulation('boyle_law_sim', 600, 6, 1, 400, 0)
@@ -8,8 +8,9 @@ function boyle_law_sim(p) {
 
         Pressure = newStatePressure(60, 'variable')
         Temperature = newStateTemperature(60, 'fixed', 0.1, 200)
-        Volume = newStateVolume(60, 'set', 10, 20)
+        Volume = newStateVolume(60, 'set')
         border = [state.canvasSize, state.canvasSize, 0, 0]
+        piston = newPiston(10, 20)
 
         VolumeUI = newSlider(Volume, 'boyle-law-volume', 'boyle-law-volume-readout', (state.canvasSize / 3) * state.canvasSize, state.canvasSize ** 2, 1, ' unit^2')
         PressureReadout = newReadout('boyle-law-pressure-readout', 10 ** 5, ' Pa')
@@ -44,10 +45,10 @@ function boyle_law_sim(p) {
             // for (let i of matter) updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
 
             checkcollision(matter, state)
-            updateVolume(matter, state, Volume, border)
+            updateVolume(matter, state, Volume, border, piston)
 
             for (let i of matter) {
-                updateparticle(i, state, Volume, null, null, 1, border)
+                updateparticle(i, state, Volume, piston, null, null, 1, border)
             }
 
             updatePressure(matter, state, Pressure, border)
@@ -74,7 +75,7 @@ function boyle_law_sim(p) {
 }
 
 function charles_law_sim(p) {
-    let state, matter, Pressure, Temperature, Volume, border, TemperatureUI, VolumeReadout, TVGraph, kelvin, lastTarget, volumeSum
+    let state, matter, Pressure, Temperature, Volume, border, piston, TemperatureUI, VolumeReadout, TVGraph, kelvin, lastTarget, volumeSum
 
     p.setup = function () {
         state = newStateSimulation('charles_law_sim', 150, 3, 1, 400, 0)
@@ -86,8 +87,9 @@ function charles_law_sim(p) {
 
         Pressure = newStatePressure(60, 'fixed')
         Temperature = newStateTemperature(60, 'set', 0.1, 30)
-        Volume = newStateVolume(60, 'variable', 10, KE / (state.canvasSize * 0.375))
+        Volume = newStateVolume(60, 'variable')
         border = [state.canvasSize, state.canvasSize, 0, 0]
+        piston = newPiston(10, KE / (state.canvasSize * 0.375))
 
         document.getElementById('charles-law-temperature').step = 'any'
         TemperatureUI = newSlider(Temperature, 'charles-law-temperature', 'charles-law-temperature-readout', 0.5 * T0, 2 * T0, kelvin, ' K')
@@ -108,15 +110,14 @@ function charles_law_sim(p) {
         for (let step = 0; step < state.speed; step++) {
             // for (let i of matter) updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
 
-
             checkcollision(matter, state)
-            updateVolume(matter, state, Volume, border)
+            updateVolume(matter, state, Volume, border, piston)
 
             for (let i of matter) {
-                updateparticle(i, state, Volume, null, null, 1, border)
+                updateparticle(i, state, Volume, piston, null, null, 1, border)
             }
 
-            updatePressure(matter, state, Pressure, border)
+            updatePressure(matter, state, Pressure, border, piston)
             updateTemperature(matter, state, Temperature, border)
 
             updateGraph(TVGraph, Temperature, Volume, Temperature, 1, kelvin)
@@ -134,7 +135,7 @@ function charles_law_sim(p) {
 }
 
 function gay_lussac_law_sim(p) {
-    let state, matter, Pressure, Temperature, Volume, border, TemperatureUI, PressureReadout, TPGraph, kelvin
+    let state, matter, Pressure, Temperature, Volume, border, piston, TemperatureUI, PressureReadout, TPGraph, kelvin
 
     p.setup = function () {
         state = newStateSimulation('gay_lussac_law_sim', 75, 5, 1, 400, 0)
@@ -146,8 +147,9 @@ function gay_lussac_law_sim(p) {
 
         Pressure = newStatePressure(60, 'variable')
         Temperature = newStateTemperature(60, 'set', 0.1, 30)
-        Volume = newStateVolume(60, 'fixed', 10, KE / (state.canvasSize * 0.375))
+        Volume = newStateVolume(60, 'fixed')
         border = [state.canvasSize, state.canvasSize, 0, 0]
+        piston = newPiston(10, KE / (state.canvasSize * 0.375))
 
         document.getElementById('gay-lussac-law-temperature').step = 'any'
         TemperatureUI = newSlider(Temperature, 'gay-lussac-law-temperature', 'gay-lussac-law-temperature-readout', 0.5 * T0, 2 * T0, kelvin, ' K')
@@ -169,13 +171,13 @@ function gay_lussac_law_sim(p) {
             // for (let i of matter) updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
 
             checkcollision(matter, state)
-            updateVolume(matter, state, Volume, border)
+            updateVolume(matter, state, Volume, border, piston)
 
             for (let i of matter) {
-                updateparticle(i, state, Volume, null, null, 1, border)
+                updateparticle(i, state, Volume, piston, null, null, 1, border)
             }
 
-            updatePressure(matter, state, Pressure, border)
+            updatePressure(matter, state, Pressure, border, piston)
             updateTemperature(matter, state, Temperature, border)
 
             updateGraph(TPGraph, Temperature, Pressure, Temperature, 10 ** 5, kelvin)
