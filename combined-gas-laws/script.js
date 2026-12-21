@@ -88,20 +88,21 @@ function charles_law_sim(p) {
         Pressure = newStatePressure(60, 'fixed')
         Temperature = newStateTemperature(60, 'set', 0.1, 30)
         Volume = newStateVolume(60, 'variable')
-        border = [state.canvasSize, state.canvasSize, 0, 0]
-        piston = newPiston(10, KE / (state.canvasSize * 0.375))
+        border = [state.canvasSize, state.canvasSize, 0, 0.625 * state.canvasSize]
+        for (const q of matter) q.y = border[3] + (q.y / state.canvasSize) * (state.canvasSize - border[3])
+        piston = newPiston(100, null)
 
         document.getElementById('charles-law-temperature').step = 'any'
         TemperatureUI = newSlider(Temperature, 'charles-law-temperature', 'charles-law-temperature-readout', 0.5 * T0, 2 * T0, kelvin, ' K')
         VolumeReadout = newReadout('charles-law-volume-readout', 1, ' unit²')
 
         //chart
-        TVGraph = newGraph('charles_law_graph', 'Temperature Vs Volume', 'Volume (unit²)', 'Temperature (K)', 600, 300)
+        TVGraph = newGraph('charles_law_graph', 'Temperature Vs Volume', 'Volume (unit²)', 'Temperature (K)', 2500, 500)
         Plotly.newPlot(TVGraph.div, [TVGraph.design], TVGraph.labels)
 
         getUserVisible(state)
 
-        state.speed = 10
+        state.speed = 20
     }
 
     p.draw = function () {

@@ -464,9 +464,23 @@ function newPiston(piston_mass, external_force) {
 
 function updatePressure(particles, state, state_pressure, border, piston) {
     const [wallposX, wallposY, wall0X, wall0Y] = border;
-    let force, perimeter
-    if (state_pressure.freedom === "fixed") { // Isobaric Process
+    const lc = state_pressure.data_store
+    let force, perimeter, sum
 
+    if (state_pressure.freedom === "fixed") { // Isobaric Process
+        sum = 0
+        for (const f of piston.impulse_hist) {
+            sum += f
+        }
+        state_pressure.latest = piston.impulse_hist.length ? sum / piston.impulse_hist.length / (wallposX - wall0X) : 0
+
+        lc.steps = (lc.steps || 0) + 1
+        if (lc.steps > 5 * state_pressure.iteration_limit) {      // ~300 steps warm-up
+            if (!state_pressure.target) state_pressure.target = state_pressure.latest
+            piston.external_force = state_pressure.target * (wallposX - wall0X)
+        } else {
+            piston.external_force = null
+        }
     }
     if (state_pressure.freedom === "set") { // Processes where Pressure is controlled (never)
 
@@ -480,16 +494,16 @@ function updatePressure(particles, state, state_pressure, border, piston) {
             force += (i.y + i.vy - state.diameter / 2 < wall0Y) ? (2 * Math.abs(i.vy)) : 0
         }
         perimeter = 2 * (wallposX - wall0X) + 2 * (wallposY - wall0Y)
-        state_pressure.data_store.pressure_history.push(force / perimeter)
+        lc.pressure_history.push(force / perimeter)
 
-        if (state_pressure.data_store.pressure_history.length > state_pressure.iteration_limit) {
-            state_pressure.data_store.pressure_history.shift()
+        if (lc.pressure_history.length > state_pressure.iteration_limit) {
+            lc.pressure_history.shift()
         }
-        let sum_pressure = 0
-        for (let i = 0; i < state_pressure.data_store.pressure_history.length; i++) {
-            sum_pressure += state_pressure.data_store.pressure_history[i]
+        sum = 0
+        for (let i = 0; i < lc.pressure_history.length; i++) {
+            sum += lc.pressure_history[i]
         }
-        state_pressure.latest = sum_pressure / state_pressure.data_store.pressure_history.length
+        state_pressure.latest = sum / lc.pressure_history.length
     }
 }
 
@@ -622,13 +636,15 @@ function updateVolume(particles, state, state_volume, border, piston) {
         AvgImpulse = sum_pressure / piston.impulse_hist.length
 
         // motion of piston
-        piston.velocity += (piston.external_force - AvgImpulse) / piston.mass
+        const F = piston.external_force ?? AvgImpulse
+        piston.velocity += (F - AvgImpulse) / piston.mass
+        if (piston.external_force == null) piston.velocity = 0
         piston.velocity = Math.max(-state.diameter, Math.min(state.diameter, piston.velocity))
-        piston.velocity *= 0.98
 
         // setting volume
         wall0Y += piston.velocity
         wall0Y = Math.max(0, Math.min(wallposY - 2 * state.diameter, wall0Y))
+        piston.velocity = wall0Y - oldY
         border[3] = wall0Y
         state_volume.latest = (wallposX - wall0X) * (wallposY - wall0Y)
 
@@ -837,6 +853,7 @@ function drawVector(p, x1, y1, x2, y2) {
     const arrow_y1 = arrow_y + r * cos_theta
     const arrow_y2 = arrow_y - r * cos_theta
 
+    p.fill("#000000");
     p.triangle(x1, y1, arrow_x1, arrow_y1, arrow_x2, arrow_y2)
     p.strokeWeight(r / 5)
     p.line(x1, y1, x2, y2)
