@@ -9,6 +9,7 @@ function template_sim(p) {
         Pressure = newStatePressure(iterationLimit, freedom)
         Temperature = newStateTemperature(iterationLimit, freedom, tempChange, bgTempChange)
         Volume = newStateVolume(iterationLimit, freedom, pistonMass = 10, externalForce = 20)
+        piston = newPiston(40, 10)
         border = [state.canvasSize, state.canvasSize, 0, 0]
 
         VolumeUI = newSlider(Volume, 'volume-range', 'volume-readout', (state.canvasSize / 3) * state.canvasSize, state.canvasSize ** 2, 1, ' unit^2')
@@ -49,13 +50,13 @@ function template_sim(p) {
             // for (let i of matter) updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
 
             checkcollision(matter, state)
-            updateVolume(matter, state, Volume, border)
 
             for (let i of matter) {
-                updateparticle(i, state, Volume, null, null, 1, border)
+                updateparticle(i, state, Volume, piston, null, null, 1, border)
             }
 
-            updatePressure(matter, state, Pressure, border)
+            updateVolume(matter, state, Volume, border, piston)
+            updatePressure(matter, state, Pressure, border, piston)
             updateTemperature(matter, state, Temperature, border)
         }
 

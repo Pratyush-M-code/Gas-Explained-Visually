@@ -468,11 +468,7 @@ function updatePressure(particles, state, state_pressure, border, piston) {
     let force, perimeter, sum
 
     if (state_pressure.freedom === "fixed") { // Isobaric Process
-        sum = 0
-        for (const f of piston.impulse_hist) {
-            sum += f
-        }
-        state_pressure.latest = piston.impulse_hist.length ? sum / piston.impulse_hist.length / (wallposX - wall0X) : 0
+        state_pressure.latest = (piston.avgImpulse || 0) / (wallposX - wall0X)
 
         piston.external_force = state_pressure.target * (wallposX - wall0X)
     }
@@ -620,6 +616,8 @@ function updateVolume(particles, state, state_volume, border, piston) {
         // piston movement
         /// impluse on piston
         piston.impulse_hist.push(piston.frame_impulse)
+        const currentImpulse = piston.frame_impulse
+        piston.impulse_hist.push(currentImpulse)
         piston.frame_impulse = 0
 
         if (piston.impulse_hist.length > state_volume.iteration_limit) { piston.impulse_hist.shift() }
@@ -627,11 +625,13 @@ function updateVolume(particles, state, state_volume, border, piston) {
         for (let i = 0; i < piston.impulse_hist.length; i++) {
             sum_pressure += piston.impulse_hist[i]
         }
-        AvgImpulse = sum_pressure / piston.impulse_hist.length
+        piston.avgImpulse = (piston.avgImpulse === undefined) ? currentImpulse : piston.avgImpulse + (currentImpulse - piston.avgImpulse) * (1 / state_volume.iteration_limit)
+        AvgImpulse = piston.avgImpulse
 
         // motion of piston
         const F = piston.external_force ?? AvgImpulse
-        const acc = (F - AvgImpulse) / Math.max(piston.mass, 0.1)
+        const dampingCoff = 2 * Math.sqrt(piston.mass)
+        const acc = (F - AvgImpulse - dampingCoff * piston.velocity) / Math.max(piston.mass, 0.1)
         piston.velocity += acc
         if (piston.external_force == null) piston.velocity = 0
         piston.velocity = Math.max(-state.diameter * 0.5, Math.min(state.diameter * 0.5, piston.velocity))
@@ -748,9 +748,7 @@ function update_work(state, path_work, history, state_pressure, state_temperatur
     let P, dV, work, n
 
     function avgPistonForce() {
-        let sum = 0
-        for (let i of piston.impulse_hist) sum += i
-        return piston.impulse_hist.length > 0 ? sum / piston.impulse_hist.length : 0
+        return piston.avgImpulse || 0
     }
 
     if (path_work.freedom === "macroscopic" && path_work.degree === "overall") {

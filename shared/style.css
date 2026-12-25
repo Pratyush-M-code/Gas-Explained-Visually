@@ -182,6 +182,29 @@ td {
     border: 1px solid var(--border);
 }
 
+.reset-btn {
+    display: block;
+    width: 100%;
+    padding: 0.5rem;
+    border: none;
+    border-radius: 4px;
+    background-color: #a7a7a7;
+    color: #fff;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.reset-btn p {
+    padding: 0rem;
+    margin: 0rem;
+}
+
+.reset-btn:hover,
+.reset-btn.clicked {
+    background-color: #B7410E;
+}
+
 input {
     accent-color: var(--accent);
     width: 100%;

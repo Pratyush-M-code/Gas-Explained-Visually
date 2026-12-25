@@ -45,12 +45,12 @@ function boyle_law_sim(p) {
             // for (let i of matter) updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
 
             checkcollision(matter, state)
-            updateVolume(matter, state, Volume, border, piston)
 
             for (let i of matter) {
                 updateparticle(i, state, Volume, piston, null, null, 1, border)
             }
 
+            updateVolume(matter, state, Volume, border, piston)
             updatePressure(matter, state, Pressure, border)
             updateTemperature(matter, state, Temperature, border)
         }
@@ -112,12 +112,12 @@ function charles_law_sim(p) {
             // for (let i of matter) updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
 
             checkcollision(matter, state)
-            updateVolume(matter, state, Volume, border, piston)
 
             for (let i of matter) {
                 updateparticle(i, state, Volume, piston, null, null, 1, border)
             }
 
+            updateVolume(matter, state, Volume, border, piston)
             updatePressure(matter, state, Pressure, border, piston)
             updateTemperature(matter, state, Temperature, border)
 
@@ -172,12 +172,12 @@ function gay_lussac_law_sim(p) {
             // for (let i of matter) updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
 
             checkcollision(matter, state)
-            updateVolume(matter, state, Volume, border, piston)
 
             for (let i of matter) {
                 updateparticle(i, state, Volume, piston, null, null, 1, border)
             }
 
+            updateVolume(matter, state, Volume, border, piston)
             updatePressure(matter, state, Pressure, border, piston)
             updateTemperature(matter, state, Temperature, border)
 
