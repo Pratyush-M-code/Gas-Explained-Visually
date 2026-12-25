@@ -474,13 +474,7 @@ function updatePressure(particles, state, state_pressure, border, piston) {
         }
         state_pressure.latest = piston.impulse_hist.length ? sum / piston.impulse_hist.length / (wallposX - wall0X) : 0
 
-        lc.steps = (lc.steps || 0) + 1
-        if (lc.steps > 5 * state_pressure.iteration_limit) {      // ~300 steps warm-up
-            if (!state_pressure.target) state_pressure.target = state_pressure.latest
-            piston.external_force = state_pressure.target * (wallposX - wall0X)
-        } else {
-            piston.external_force = null
-        }
+        piston.external_force = state_pressure.target * (wallposX - wall0X)
     }
     if (state_pressure.freedom === "set") { // Processes where Pressure is controlled (never)
 
@@ -612,7 +606,7 @@ function updateVolume(particles, state, state_volume, border, piston) {
         vh.push(state_volume.latest)
         if (vh.length > state_volume.iteration_limit + 1) { vh.shift() }
 
-        // pistion velocity
+        // piston velocity
         piston.history.push(wall0Y)
         if (piston.history.length > state_volume.iteration_limit + 1) { piston.history.shift() }
         n = piston.history.length - 1
@@ -637,14 +631,14 @@ function updateVolume(particles, state, state_volume, border, piston) {
 
         // motion of piston
         const F = piston.external_force ?? AvgImpulse
-        piston.velocity += (F - AvgImpulse) / piston.mass
+        const acc = (F - AvgImpulse) / Math.max(piston.mass, 0.1)
+        piston.velocity += acc
         if (piston.external_force == null) piston.velocity = 0
-        piston.velocity = Math.max(-state.diameter, Math.min(state.diameter, piston.velocity))
+        piston.velocity = Math.max(-state.diameter * 0.5, Math.min(state.diameter * 0.5, piston.velocity))
 
         // setting volume
         wall0Y += piston.velocity
         wall0Y = Math.max(0, Math.min(wallposY - 2 * state.diameter, wall0Y))
-        piston.velocity = wall0Y - oldY
         border[3] = wall0Y
         state_volume.latest = (wallposX - wall0X) * (wallposY - wall0Y)
 

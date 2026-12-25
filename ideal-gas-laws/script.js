@@ -1,15 +1,17 @@
 function avogadro_sim(p) {
-    let state, matter, Pressure, Temperature, Volume, border, NumberUI, VolumeReadout, selected
+    let state, matter, Pressure, Temperature, Volume, piston, border, NumberUI, VolumeReadout, selected
 
     p.setup = function () {
-        state = newStateSimulation('avogadro_sim', 200, 5, 1, 400, 0)
+        state = newStateSimulation('avogadro_sim', 40, 8, 1, 400, 0)
         p.createCanvas(state.canvasSize, state.canvasSize).parent('avogadro_sim')
-        matter = balls_init(state, 50)
+        matter = balls_init(state, 60)
 
-        let iterationLimit = 16
+        let iterationLimit = 45
         Pressure = newStatePressure(iterationLimit, "fixed")
-        Temperature = newStateTemperature(iterationLimit, "variable", 0.1, 20)
-        Volume = newStateVolume(iterationLimit, "fixed", 10, 20)
+        Pressure.target = 0.008917767973554938
+        Temperature = newStateTemperature(iterationLimit, "fixed", 0.1, 20)
+        Volume = newStateVolume(iterationLimit, "variable")
+        piston = newPiston(40, 40)
         border = [state.canvasSize, state.canvasSize, 0, 0]
 
         // NumberReadout = newSlider(Temperature, 'temperature-range', 'temperature-readout', 0.5 * (intialKE / matter.length), 2 * (intialKE / matter.length), kelvin, ' K')
@@ -18,29 +20,31 @@ function avogadro_sim(p) {
 
         getUserVisible(state)
 
-        state.speed = 3
+        state.speed = 2
     }
 
     p.mousePressed = function () {
-        let OnParticle = false
-        for (let i of matter) {
-            if (mouseInteract(i, p.mouseX, p.mouseY, state)) {
-                OnParticle = true
-                break
-            }
+        if (p.mouseX < 0 || p.mouseX > state.canvasSize || p.mouseY < border[3] || p.mouseY > border[1]) return
+
+        for (const particle of matter) {
+            if (mouseInteract(particle, p.mouseX, p.mouseY, state)) return
         }
-        if (OnParticle = false) {
-            state.nballs = state.nballs + 1
-            matter.push({
-                x: p.mouseX,
-                y: p.mouseY
-            })
-        }
-    }
-    p.mouseReleased = function () {
-        if (selected) {
-            selected = null
-        }
+
+        const vrms = Math.sqrt(2 * Math.max(Temperature.target || Temperature.latest, 0.5))
+        const angle = Math.random() * Math.PI * 2
+        const vx = Math.cos(angle) * vrms
+        const vy = Math.sin(angle) * vrms
+
+        matter.push({
+            x: p.mouseX,
+            y: p.mouseY,
+            vx,
+            vy,
+            oldVx: vx,
+            oldVy: vy,
+            drawn: true
+        })
+        state.nballs = matter.length
     }
 
     p.draw = function () {
@@ -50,21 +54,27 @@ function avogadro_sim(p) {
             // for (let i of matter) updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
 
             checkcollision(matter, state)
-            updateVolume(matter, state, Volume, border)
+            updateVolume(matter, state, Volume, border, piston)
 
             for (let i of matter) {
-                updateparticle(i, state, Volume, null, null, 1, border)
+                updateparticle(i, state, Volume, piston, null, null, 1, border)
             }
 
-            updatePressure(matter, state, Pressure, border)
+            updatePressure(matter, state, Pressure, border, piston)
             updateTemperature(matter, state, Temperature, border)
         }
 
         p.background(...bgTempChange(matter, Temperature))
         for (let i of matter) {
-            p.fill("black")
-            p.noStroke()
-            p.circle(i.x, i.y, state.diameter - 0.1)
+            if (i.drawn) {
+                p.fill("#B7410E")
+                p.noStroke()
+                p.circle(i.x, i.y, state.diameter - 0.1)
+            } else {
+                p.fill("black")
+                p.noStroke()
+                p.circle(i.x, i.y, state.diameter - 0.1)
+            }
         }
         drawPiston(p, state, border)
         sync(Volume, VolumeReadout)
@@ -144,7 +154,7 @@ function avogadro_sim(p) {
 // }
 
 function ideal_sim(p) {
-    let state, matter, Pressure, Temperature, Volume, border, VolumeUI, TemperatureUI, PressureReadout, selected
+    let state, matter, Pressure, Temperature, Volume, piston, border, VolumeUI, TemperatureUI, PressureReadout, selected
 
     p.setup = function () {
         state = newStateSimulation('ideal_sim', 200, 3, 1, 400, 0)
@@ -155,7 +165,8 @@ function ideal_sim(p) {
         let iterationLimit = 60
         Pressure = newStatePressure(iterationLimit, "variable")
         Temperature = newStateTemperature(iterationLimit, "set", 0.1, 20)
-        Volume = newStateVolume(iterationLimit, "set", 10, 20)
+        Volume = newStateVolume(iterationLimit, "set")
+        piston = newPiston(10, 0)
         border = [state.canvasSize, state.canvasSize, 0, 0]
 
         VolumeUI = newSlider(Volume, 'ideal-volume-range', 'ideal-volume-range-readout', (state.canvasSize / 3) * state.canvasSize, state.canvasSize ** 2, 1, ' unit^2')
@@ -191,13 +202,13 @@ function ideal_sim(p) {
             // for (let i of matter) updatematter(i, matter, state, 0, { attractiveCoff: 0, relativeSlowing: 1, retardation: 1, maxForce: 1 })
 
             checkcollision(matter, state)
-            updateVolume(matter, state, Volume, border)
+            updateVolume(matter, state, Volume, border, piston)
 
             for (let i of matter) {
-                updateparticle(i, state, Volume, null, null, 1, border)
+                updateparticle(i, state, Volume, piston, null, null, 1, border)
             }
 
-            updatePressure(matter, state, Pressure, border)
+            updatePressure(matter, state, Pressure, border, piston)
             updateTemperature(matter, state, Temperature, border)
         }
 
