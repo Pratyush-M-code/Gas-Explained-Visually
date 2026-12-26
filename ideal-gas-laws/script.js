@@ -81,20 +81,42 @@ function avogadro_sim(p) {
 }
 
 function ideal_gas_explainer(p) {
-    let state, step, width, height
+    let state, step, width, height, laws, info, cards
+    const accent = "#B7410E"
 
     p.setup = function () {
         width = window.innerWidth * 0.86
         height = window.innerHeight * 0.8
+        s = Math.min(width / W, height / H)
 
         p.createCanvas(width, height).parent('ideal_gas_explainer')
+
+        laws = ["Boyle's Law", "P ∝ 1/V", "Charles's Law", "V ∝ T", "Gay-Lussac's Law", "P ∝ T", "Avogadro's Law", "V ∝ n"]
+
+        info = [
+            { held: "T and n fixed", x: "V", y: "P", simple: "PV = k₁", f: u => u },
+            { held: "P and n fixed", x: "V", y: "T", simple: "V / T = k₂", f: u => u },
+            { held: "V and n fixed", x: "P", y: "V", simple: "P / T = k₃", f: u => u },
+            { held: "P and T fixed", x: "n", y: "V", simple: "V / n = k₄", f: u => u },
+        ]
+        cards = info.map((d, i) => ({
+            ...d,
+            name: laws[i * 2],
+            law: laws[i * 2 + 1],
+            px: i % 2 ? 750 : 250,
+            py: i < 2 ? 20 : 310,
+            color: accent
+        }))
+
         p.background("#a7a7a7")
         step = ["write", "draw", "combine", "final"]
+        start = p.millis()
     }
 
     p.draw = function () {
         p.background("#a7a7a7")
         if (step[0] == "write") {
+
             step.shift()
         }
         if (step[0] == "draw") {
