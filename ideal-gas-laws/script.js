@@ -81,7 +81,13 @@ function avogadro_sim(p) {
 }
 
 function ideal_gas_explainer(p) {
-    let state, step, width, height, laws, info, cards
+    let state, step, width, height, W = 1000, H = 600, laws, info, cards, start
+    const duration = {
+        write: 6000,
+        draw: 8000,
+        combine: 7000,
+        final: 6000
+    }
     const accent = "#B7410E"
 
     p.setup = function () {
@@ -115,19 +121,53 @@ function ideal_gas_explainer(p) {
 
     p.draw = function () {
         p.background("#a7a7a7")
-        if (step[0] == "write") {
+        p.translate((width - W * s) / 2, (height - H * s) / 2)
+        p.scale(s)
+        p.textAlign(p.Center, p.Center)
 
-            step.shift()
+        state = step[0]
+        const t = p.millis() - start
+
+        if (state == "write") {
         }
-        if (step[0] == "draw") {
-            step.shift()
+        if (state == "draw") {
         }
-        if (step[0] == "combine") {
-            step.shift()
+        if (state == "combine") {
         }
-        if (step[0] == "final") {
-            step.shift()
+        if (state == "final") {
         }
+
+        if (state != "final" && t > duration[state]) {
+            step.shift()
+            start = p.millis()
+        }
+    }
+
+    p.windowResized = function () {
+        width = window.innerWidth * 0.86
+        height = window.innerHeight * 0.8
+        s = Math.min(width / W, height / H)
+        p.resizeCanvas(width, height)
+    }
+
+    // value transition of 0 to 1 of t from a to b
+    function ease(t, a, b) {
+        const x = p.constrain((t - a) / (b - a), 0, 1)
+        return x * x * (3 - 2 * x)
+    }
+
+    // labels text aka writes
+    function label(string, x, y, size, color = "#111111") {
+        p.color(color)
+        p.noStroke()
+        p.fill(c)
+        p.textSize(size)
+        p.text(str, x, y)
+    }
+
+    // typing animation (from my last project)
+    function typed(str, t, a, b) {
+        return str.slice(0, Math.floor(str.length * p.constrain((t - a) / (b - a), 0, 1)))
     }
 }
 
