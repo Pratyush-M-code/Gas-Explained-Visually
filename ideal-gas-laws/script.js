@@ -1,5 +1,5 @@
 function avogadro_sim(p) {
-    let state, matter, Pressure, Temperature, Volume, piston, border, NumberUI, VolumeReadout, selected
+    let state, matter, Pressure, Temperature, Volume, piston, border, NumberUI, VolumeReadout, VolumeExplainReadout, selected
 
     p.setup = function () {
         state = newStateSimulation('avogadro_sim', 40, 8, 1, 400, 0)
@@ -17,6 +17,8 @@ function avogadro_sim(p) {
         // NumberReadout = newSlider(Temperature, 'temperature-range', 'temperature-readout', 0.5 * (intialKE / matter.length), 2 * (intialKE / matter.length), kelvin, ' K')
 
         VolumeReadout = newReadout('avogadro-volume-readout', 0.001, ' unit²')
+        VolumeExplainReadout = newReadout('avogadro-volume-explain-readout', 0.001, ' unit²')
+        NumberUI = document.getElementById('avogadro-particles-explain-reset')
 
         getUserVisible(state)
 
@@ -72,6 +74,8 @@ function avogadro_sim(p) {
         }
         drawPiston(p, state, border)
         sync(Volume, VolumeReadout)
+        sync(Volume, VolumeExplainReadout)
+        NumberUI.textContent = matter.length
 
         let reset = document.getElementById('avogadro-particles-reset')
         reset.onclick = () => p.setup()
