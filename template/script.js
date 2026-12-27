@@ -12,12 +12,12 @@ function template_sim(p) {
         piston = newPiston(40, 10)
         border = [state.canvasSize, state.canvasSize, 0, 0]
 
-        VolumeUI = newSlider(Volume, 'volume-range', 'volume-readout', (state.canvasSize / 3) * state.canvasSize, state.canvasSize ** 2, 1, ' unit^2')
+        VolumeUI = newSlider(Volume, 'volume-range', 'volume-readout', (state.canvasSize / 3) * state.canvasSize, state.canvasSize ** 2, 0.001, ' unit^2')
 
         kelvin = 300 / (intialKE / matter.length)
         TemperatureUI = newSlider(Temperature, 'temperature-range', 'temperature-readout', 0.5 * (intialKE / matter.length), 2 * (intialKE / matter.length), kelvin, ' K')
 
-        VolumeReadout = newReadout('volume-readout', 1, ' unit²')
+        VolumeReadout = newReadout('volume-readout', 0.001, ' unit²')
 
         PressureReadout = newReadout('pressure-readout', 10 ** 5, ' Pa')
 

@@ -12,7 +12,7 @@ function boyle_law_sim(p) {
         border = [state.canvasSize, state.canvasSize, 0, 0]
         piston = newPiston(10, 20)
 
-        VolumeUI = newSlider(Volume, 'boyle-law-volume', 'boyle-law-volume-readout', (state.canvasSize / 3) * state.canvasSize, state.canvasSize ** 2, 1, ' unit^2')
+        VolumeUI = newSlider(Volume, 'boyle-law-volume', 'boyle-law-volume-readout', (state.canvasSize / 3) * state.canvasSize, state.canvasSize ** 2, 0.001, ' unit^2')
         PressureReadout = newReadout('boyle-law-pressure-readout', 10 ** 5, ' Pa')
 
         //chart
@@ -94,7 +94,7 @@ function charles_law_sim(p) {
 
         document.getElementById('charles-law-temperature').step = 'any'
         TemperatureUI = newSlider(Temperature, 'charles-law-temperature', 'charles-law-temperature-readout', 0.5 * T0, 2 * T0, kelvin, ' K')
-        VolumeReadout = newReadout('charles-law-volume-readout', 1, ' unit²')
+        VolumeReadout = newReadout('charles-law-volume-readout', 0.001, ' unit²')
 
         //chart
         TVGraph = newGraph('charles_law_graph', 'Temperature Vs Volume', 'Volume (unit²)', 'Temperature (K)', 2500, 500)

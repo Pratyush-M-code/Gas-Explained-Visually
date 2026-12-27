@@ -52,36 +52,33 @@
         <div class="content">
             <div class="text">
                 <h2>Let's Join Them All!</h2>
-                <p>WIP -> I'm working on a cool animation to put here.</p>
             </div>
             <div class="canvas" id="ideal_gas_explainer" role="img"
                 aria-label="An Explanation for Ideal Gas Derivations">
                 <!-- The canvas will be created here by p5.js -->
                 <div>
-                    <!-- Readout Code -->
-                    <div>
-                        <label for="template-sim-readout">
-                            <p>Readout: <output id="template-sim-readout"></output></p>
-                        </label>
-                    </div>
-                    <!-- Range Input Code-->
-                    <div>
-                        <label for="template-sim-range">
-                            <p>Range: <output id="template-sim-range-readout"></output></p>
-                        </label>
-                        <input type="range" id="template-sim-range" aria-label="Range">
-                    </div>
-
+                    <p>Click to go back!</p>
                 </div>
             </div>
         </div>
         <div class="content">
             <div class="text">
                 <h2>Ideal Gas Law</h2>
-                <p>The ideal gas law is conveniently rearranged to look this way, with the multiplication signs
-                    omitted:<br>
-                    PV = nRT
+                <p>Right! Now, as you've seen we have connected all the laws together to create the Ideal Gas Equation!
+                    <b>PV = nRT</b>. (We'll explore why it's called Ideal gas in the next two pages.) <br>
+                    To put it simply, if you can measure any three of the values of <b>Pressure</b> <b>Volume</b>
+                    <b>Amount of gas</b>(n) <b>Temperature</b>, you can find the fourth value. <br>
+                    Then, R is known as the <b>Universal Gas Constant</b> or the constant of proportionality. <br>
+                    Change the Volume and Temperature of the sim and see for yourself!
                 </p>
+                <div style="max-width: fit-content; margin-left: auto; margin-right: auto;">
+                    <p><b>PV = nRT</b></p>
+                    <p><output id="ideal-pressure-explain-readout"></output> *
+                        <output id="ideal-volume-explain-readout"></output> = 200 * R *
+                        <output id="ideal-temperature-explain-readout"></output>
+                    </p>
+                </div>
+                <p>Here n is simply the 200 particles in the box and so R is approximately 0.085</p>
             </div>
             <div class="canvas" id="ideal_sim" role="img" aria-label="A simulation for ideal gases.">
                 <!-- The canvas will be created here by p5.js -->

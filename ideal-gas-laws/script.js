@@ -16,7 +16,7 @@ function avogadro_sim(p) {
 
         // NumberReadout = newSlider(Temperature, 'temperature-range', 'temperature-readout', 0.5 * (intialKE / matter.length), 2 * (intialKE / matter.length), kelvin, ' K')
 
-        VolumeReadout = newReadout('avogadro-volume-readout', 1, ' unit²')
+        VolumeReadout = newReadout('avogadro-volume-readout', 0.001, ' unit²')
 
         getUserVisible(state)
 
@@ -98,10 +98,10 @@ function ideal_gas_explainer(p) {
         laws = ["Boyle's Law", "P ∝ 1/V", "Charles's Law", "V ∝ T", "Gay-Lussac's Law", "P ∝ T", "Avogadro's Law", "V ∝ n"]
 
         info = [
-            { held: "T and n fixed", x: "V", y: "P", simple: "PV = k₁", f: u => 0.18 / (u * 0.82 + 0.18) },
-            { held: "P and n fixed", x: "V", y: "T", simple: "V / T = k₂", f: u => u },
-            { held: "V and n fixed", x: "P", y: "T", simple: "P / T = k₃", f: u => u },
-            { held: "P and T fixed", x: "n", y: "V", simple: "V / n = k₄", f: u => u },
+            { held: "T and n fixed", x: "V", y: "P", simple: "P ∝ 1/V", f: u => 0.18 / (u * 0.82 + 0.18) },
+            { held: "P and n fixed", x: "V", y: "T", simple: "V ∝ T", f: u => u },
+            { held: "V and n fixed", x: "P", y: "T", simple: "P ∝ T", f: u => u },
+            { held: "P and T fixed", x: "n", y: "V", simple: "V ∝ n", f: u => u },
         ]
         cards = info.map((d, i) => ({
             ...d,
@@ -255,7 +255,7 @@ function ideal_gas_explainer(p) {
 }
 
 function ideal_sim(p) {
-    let state, matter, Pressure, Temperature, Volume, piston, border, VolumeUI, TemperatureUI, PressureReadout, selected, s
+    let state, matter, Pressure, Temperature, Volume, piston, border, VolumeUI, TemperatureUI, PressureReadout, TemperatureExplainReadout, PressureExplainReadout, VolumeExplainReadout, selected, s
     p.setup = function () {
         state = newStateSimulation('ideal_sim', 200, 3, 1, 400, 0)
         p.createCanvas(state.canvasSize, state.canvasSize).parent('ideal_sim')
@@ -269,11 +269,14 @@ function ideal_sim(p) {
         piston = newPiston(10, 0)
         border = [state.canvasSize, state.canvasSize, 0, 0]
 
-        VolumeUI = newSlider(Volume, 'ideal-volume-range', 'ideal-volume-range-readout', (state.canvasSize / 3) * state.canvasSize, state.canvasSize ** 2, 1, ' unit^2')
+        VolumeUI = newSlider(Volume, 'ideal-volume-range', 'ideal-volume-range-readout', (state.canvasSize / 3) * state.canvasSize, state.canvasSize ** 2, 0.001, ' unit^2')
         kelvin = 300 / (intialKE / matter.length)
         TemperatureUI = newSlider(Temperature, 'ideal-temperature-range', 'ideal-temperature-range-readout', 0.5 * (intialKE / matter.length), 2 * (intialKE / matter.length), kelvin, ' K')
 
+        VolumeExplainReadout = newReadout('ideal-volume-explain-readout', 0.001, ' unit²')
+        PressureExplainReadout = document.getElementById('ideal-pressure-explain-readout')
         PressureReadout = newReadout('ideal-pressure-readout', 10 ** 5, ' Pa')
+        TemperatureExplainReadout = newReadout('ideal-temperature-explain-readout', kelvin, ' K')
 
         getUserVisible(state)
 
@@ -320,6 +323,9 @@ function ideal_sim(p) {
         }
         drawPiston(p, state, border)
         sync(Pressure, PressureReadout)
+        PressureExplainReadout.textContent = Math.round(((200 * 1.0186 * Temperature.latest) / Volume.latest) * 10 ** 5)
+        sync(Volume, VolumeExplainReadout)
+        sync(Temperature, TemperatureExplainReadout)
     }
 }
 
