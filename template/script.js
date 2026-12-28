@@ -1,5 +1,5 @@
 function template_sim(p) {
-    let state, matter, Pressure, Temperature, Volume, border, TemplateUI, TemplateReadout, selected
+    let state, matter, Pressure, Temperature, Volume, border, piston, TemplateUI, TemplateReadout, selected
 
     p.setup = function () {
         state = newStateSimulation('template_sim', numberOfBalls, diameter, wallReboundCoff = 1, maxSize = 400, gravity = 0)
@@ -8,7 +8,7 @@ function template_sim(p) {
 
         Pressure = newStatePressure(iterationLimit, freedom)
         Temperature = newStateTemperature(iterationLimit, freedom, tempChange, bgTempChange)
-        Volume = newStateVolume(iterationLimit, freedom, pistonMass = 10, externalForce = 20)
+        Volume = newStateVolume(iterationLimit, freedom)
         piston = newPiston(40, 10)
         border = [state.canvasSize, state.canvasSize, 0, 0]
 

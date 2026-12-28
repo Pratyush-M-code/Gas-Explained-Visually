@@ -614,17 +614,12 @@ function updateVolume(particles, state, state_volume, border, piston) {
     if (state_volume.freedom === "variable") { // All other Processes
 
         // piston movement
-        /// impluse on piston
-        piston.impulse_hist.push(piston.frame_impulse)
+        // impluse on piston
         const currentImpulse = piston.frame_impulse
         piston.impulse_hist.push(currentImpulse)
         piston.frame_impulse = 0
 
         if (piston.impulse_hist.length > state_volume.iteration_limit) { piston.impulse_hist.shift() }
-        let sum_pressure = 0
-        for (let i = 0; i < piston.impulse_hist.length; i++) {
-            sum_pressure += piston.impulse_hist[i]
-        }
         piston.avgImpulse = (piston.avgImpulse === undefined) ? currentImpulse : piston.avgImpulse + (currentImpulse - piston.avgImpulse) * (1 / state_volume.iteration_limit)
         AvgImpulse = piston.avgImpulse
 
@@ -958,7 +953,6 @@ function newGraph(div, title, xTitle, yTitle, wait, samples) {
  */
 function updateGraph(graph, control, state_x, state_y, state_xScale = 1, state_yScale = 1) {
     let tg = graph.trigger
-    tg.Frames++
 
     if (control.target !== tg.lastTarget) {
         tg.lastTarget = control.target
