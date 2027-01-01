@@ -26,7 +26,16 @@
         <div class="content">
             <div class="text">
                 <h2>Gasous Particles Attract Each Other! (a)</h2>
-                <p></p>
+                <p>One thing we've glossed over in this simulation is that Gasous Particles attract eachother (check out
+                    London dispersion forces!) As we've assumed this property not to exist, the pressure exerted by the
+                    Ideal gas on the walls is unhindered. Real gasous molecules attract each other. As molecules collide
+                    with the container wall, the surrounding molecules pull on it slightly backward, reducing the impact
+                    force and lowering the pressure. In this simulation, to make it more observable, we measure the
+                    difference in pressure as a difference in volume through an Isothermal Process.
+                </p>
+                <h3>Warning!</h3>
+                <p>Wait till the Volume reaches 100 units ^ 2 before interating. This is due to a quirk of Reversible
+                    Process and the physics engine</p>
             </div>
             <div class="canvas" id="a_sim" role="img" aria-label="Gasous Particles Attract eachother">
                 <!-- The canvas will be created here by p5.js -->
@@ -49,7 +58,11 @@
         <div class="content">
             <div class="text">
                 <h2>Gaseous Particles occupy volume! (b)</h2>
-                <p></p>
+                <p>Another factor we fail to account for is that Gasous Particles also have volume! As the size of the
+                    gasous particles increases, we need to add that to the total as they change the volume, other
+                    factors like pressure (see simulation) and temperature are affected by this.</p>
+                <h3>Correction Term</h3>
+                <p>V<sub>acc</sub> = V − nb</p>
             </div>
             <div class="canvas" id="b_sim" role="img" aria-label="Gaseous Particles occupy volume.">
                 <!-- The canvas will be created here by p5.js -->
