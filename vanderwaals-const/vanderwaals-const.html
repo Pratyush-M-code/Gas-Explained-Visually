@@ -36,6 +36,8 @@
                 <h3>Warning!</h3>
                 <p>Wait till the Volume reaches 100 units ^ 2 before interating. This is due to a quirk of Reversible
                     Process and the physics engine</p>
+                <h3>Correction Term</h3>
+                <p>P<sub>acc</sub> = P − (a * n^2)/V^2</p>
             </div>
             <div class="canvas" id="a_sim" role="img" aria-label="Gasous Particles Attract eachother">
                 <!-- The canvas will be created here by p5.js -->
@@ -84,7 +86,16 @@
         <div class="content">
             <div class="text">
                 <h2>Real Gases aren't Ideal!</h2>
-                <p></p>
+                <p>Through these two factors, the real gas's values shift away from ideal gas behaviour depending on
+                    pressure, temperature, and how strongly the molecules interact. Attractive forces (a) tend to pull
+                    molecules inward and lowver pressure (pushing the compressibilty factor Z below 1), while particle
+                    volume (b) leaves less free space for molecules to move (pushing Z above 1 at higher pressures).
+                    Adjusting both sliders lets you see how these competing effects balance out.
+                </p>
+                <h3>Van der Waals Equation</h3>
+                <p>(P + (a * n^2) / V^2)(V - nb) = nRT</p>
+                <h3>Compressibilty Factor</h3>
+                <p>Z = (P<sub>real</sub> * V) / (nRT)</p>
                 <div id="ZGraph">
                     <!-- The graph will be here -->
                 </div>
